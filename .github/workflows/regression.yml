@@ -1,0 +1,135 @@
+name: Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # google-java-format and Javadoc give the same output on every system, so one
+  # job checks them.
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # A cache of its own, as the tests do not use the plugins of this job.
+      - name: Restore the Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-format-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-format-
+
+      - name: Check the format
+        run: ./mvnw -B -ntp spotless:check
+
+      - name: Check the Javadoc
+        run: ./mvnw -B -ntp javadoc:javadoc
+
+      # Saved when its key was not found, as a cache is not replaced.
+      - name: Save the Maven cache
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+
+  test:
+    name: Test (${{ matrix.platform.runner }}, Java ${{ matrix.java }})
+    needs: [format]
+    strategy:
+      fail-fast: false
+      matrix:
+        # The systems for which the lindera-java jar has a native library, with
+        # Java 21, the oldest that Lucene 10 and lindera-java support, and Java
+        # 25, the newest LTS. Temurin has no Java 25 for Windows on ARM64.
+        platform:
+          - runner: ubuntu-latest
+          - runner: ubuntu-24.04-arm
+          - runner: macos-latest
+          - runner: macos-26-intel
+          - runner: windows-latest
+        java: ['21', '25']
+        include:
+          - platform:
+              runner: windows-11-arm
+            java: '21'
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      # The Maven Wrapper fetches Maven into ~/.m2/wrapper, and Maven the
+      # plugins, the dependencies and the dictionary of the tests (the cache of
+      # download-maven-plugin) into ~/.m2/repository. Each job keeps a cache of
+      # its own, as lindera does for lindera-java (lindera/lindera#1646): a
+      # cache that one job saved for all of them lacked what the others
+      # fetched, which they then asked Maven Central for on every run.
+      - name: Restore the Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.java }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.java }}-
+
+      - name: Build and test
+        run: ./mvnw -B -ntp verify
+
+      # The example of the documentation, with the dictionary that the tests
+      # downloaded.
+      - name: Run the example
+        if: matrix.platform.runner == 'ubuntu-latest' && matrix.java == '25'
+        run: |
+          ./mvnw -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+          java --enable-native-access=ALL-UNNAMED \
+            -cp "target/classes:$(cat target/classpath.txt)" \
+            examples/Tokenize.java target/dictionaries/lindera-ipadic
+
+      # Saved when its key was not found, as a cache is not replaced.
+      - name: Save the Maven cache
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}

@@ -1,0 +1,100 @@
+name: Periodic
+
+# What breaks without a change of the code: a new image of a runner, a new update
+# of a JDK, or a file that the tests can no longer download.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: 0 0 * * SUN
+
+permissions:
+  contents: read
+
+jobs:
+  # google-java-format and Javadoc give the same output on every system, so one
+  # job checks them.
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # A cache of its own, as the tests do not use the plugins of this job.
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-format-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-format-
+
+      - name: Check the format
+        run: ./mvnw -B -ntp spotless:check
+
+      - name: Check the Javadoc
+        run: ./mvnw -B -ntp javadoc:javadoc
+
+  test:
+    name: Test (${{ matrix.platform.runner }}, Java ${{ matrix.java }})
+    needs: [format]
+    strategy:
+      fail-fast: false
+      matrix:
+        # The systems for which the lindera-java jar has a native library, with
+        # Java 21, the oldest that Lucene 10 and lindera-java support, and Java
+        # 25, the newest LTS. Temurin has no Java 25 for Windows on ARM64.
+        platform:
+          - runner: ubuntu-latest
+          - runner: ubuntu-24.04-arm
+          - runner: macos-latest
+          - runner: macos-26-intel
+          - runner: windows-latest
+        java: ['21', '25']
+        include:
+          - platform:
+              runner: windows-11-arm
+            java: '21'
+          # The newest JDK gives an early warning, for which one system is
+          # enough.
+          - platform:
+              runner: ubuntu-latest
+            java: latest
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      # The cache that regression.yml saves on main.
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.java }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.java }}-
+            maven-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Build and test
+        run: ./mvnw -B -ntp verify
