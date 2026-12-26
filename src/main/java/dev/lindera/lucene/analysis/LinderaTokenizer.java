@@ -40,10 +40,14 @@ import org.apache.lucene.util.AttributeFactory;
  * Lindera token, which holds its details from the dictionary.
  *
  * <p>Lindera tokenizes a whole text at once, so {@link #reset()} reads the whole input into memory
- * before the first token.
+ * before the first token. A lone surrogate of the input, which has no UTF-8, is tokenized as the
+ * replacement character U+FFFD; the offsets stay those of the input.
  */
 public final class LinderaTokenizer extends Tokenizer {
   private static final int READ_BUFFER_SIZE = 4096;
+
+  /** The character that a lone surrogate of the input becomes: U+FFFD. */
+  private static final char REPLACEMENT_CHARACTER = (char) 0xFFFD;
 
   private final CharTermAttribute termAtt = addAttribute(CharTermAttribute.class);
   private final OffsetAttribute offsetAtt = addAttribute(OffsetAttribute.class);
@@ -95,6 +99,7 @@ public final class LinderaTokenizer extends Tokenizer {
     for (int read = input.read(readBuffer); read != -1; read = input.read(readBuffer)) {
       text.append(readBuffer, 0, read);
     }
+    replaceLoneSurrogates(text);
     try {
       tokens = tokenizer.tokenize(text.toString());
     } catch (LinderaException e) {
@@ -123,6 +128,27 @@ public final class LinderaTokenizer extends Tokenizer {
     super.end();
     int finalOffset = correctOffset(text.length());
     offsetAtt.setOffset(finalOffset, finalOffset);
+  }
+
+  /**
+   * Replaces each lone surrogate of a text with {@link #REPLACEMENT_CHARACTER}. A lone surrogate
+   * has no UTF-8, so lindera-java refuses a text that has one; a character of the same length keeps
+   * the offsets of the tokens those of the text.
+   *
+   * @param text the text, which is changed in place
+   */
+  static void replaceLoneSurrogates(StringBuilder text) {
+    int length = text.length();
+    for (int i = 0; i < length; i++) {
+      char c = text.charAt(i);
+      if (Character.isHighSurrogate(c)
+          && i + 1 < length
+          && Character.isLowSurrogate(text.charAt(i + 1))) {
+        i++;
+      } else if (Character.isSurrogate(c)) {
+        text.setCharAt(i, REPLACEMENT_CHARACTER);
+      }
+    }
   }
 
   /**

@@ -114,6 +114,37 @@ public class TestLinderaTokenizer extends BaseTokenStreamTestCase {
     }
   }
 
+  /**
+   * A lone surrogate, which has no UTF-8 and which lindera-java refuses, is tokenized as the
+   * replacement character, and the offsets of the other tokens stay those of the text.
+   */
+  public void testLoneSurrogates() throws IOException {
+    char high = (char) 0xD800;
+    char low = (char) 0xDC00;
+    String replacement = String.valueOf((char) 0xFFFD);
+    try (Analyzer analyzer = analyzer(normal)) {
+      assertAnalyzesTo(
+          analyzer,
+          "東京" + high + "都",
+          new String[] {"東京", replacement, "都"},
+          new int[] {0, 2, 3},
+          new int[] {2, 3, 4});
+      assertAnalyzesTo(
+          analyzer,
+          low + "東京" + high,
+          new String[] {replacement, "東京", replacement},
+          new int[] {0, 1, 3},
+          new int[] {1, 3, 4});
+      // A low surrogate before a high one is no pair: both are replaced.
+      assertAnalyzesTo(
+          analyzer,
+          "東京" + low + high,
+          new String[] {"東京", replacement + replacement},
+          new int[] {0, 2},
+          new int[] {2, 4});
+    }
+  }
+
   /** The offsets after a character filter that changes the length point into the original text. */
   public void testOffsetsAfterCharFilter() throws IOException {
     NormalizeCharMap.Builder map = new NormalizeCharMap.Builder();
