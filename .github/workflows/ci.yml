@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Test (${{ matrix.platform.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # Java 21, the oldest that Lucene 10 and lindera-java support, and
+          # Java 25, the newest LTS, which warns about the loading of a native
+          # library unless the native access is enabled (JEP 472), on each
+          # system for which the lindera-java jar carries a native library.
+          - name: ubuntu-latest, Java 21
+            runner: ubuntu-latest
+            java: '21'
+          - name: ubuntu-latest, Java 25
+            runner: ubuntu-latest
+            java: '25'
+          - name: macos-latest, Java 21
+            runner: macos-latest
+            java: '21'
+          - name: macos-latest, Java 25
+            runner: macos-latest
+            java: '25'
+          - name: windows-latest, Java 21
+            runner: windows-latest
+            java: '21'
+          - name: windows-latest, Java 25
+            runner: windows-latest
+            java: '25'
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.platform.java }}
+
+      # The Maven Wrapper fetches Maven into ~/.m2/wrapper, and Maven the
+      # plugins, the dependencies and the dictionary of the tests (the cache of
+      # download-maven-plugin) into ~/.m2/repository. Each job keeps a cache of
+      # its own, as lindera does for lindera-java (lindera/lindera#1646): a
+      # cache that one job saved for all of them lacked what the others
+      # fetched, which they then asked Maven Central for on every run. The name
+      # of the matrix has a comma, which a key cannot have.
+      - name: Restore the Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.platform.java }}-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.platform.java }}-
+
+      # google-java-format and Javadoc give the same output on every system, so
+      # one job checks them.
+      - name: Check the format
+        if: matrix.platform.name == 'ubuntu-latest, Java 25'
+        run: ./mvnw -B -ntp spotless:check
+
+      - name: Check the Javadoc
+        if: matrix.platform.name == 'ubuntu-latest, Java 25'
+        run: ./mvnw -B -ntp javadoc:javadoc
+
+      - name: Build and test
+        run: ./mvnw -B -ntp verify
+
+      # The example of the README, with the dictionary that the tests
+      # downloaded.
+      - name: Run the example
+        if: matrix.platform.name == 'ubuntu-latest, Java 25'
+        run: |
+          ./mvnw -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+          java --enable-native-access=ALL-UNNAMED \
+            -cp "target/lindera-lucene-0.1.0-SNAPSHOT.jar:$(cat target/classpath.txt)" \
+            examples/Tokenize.java target/dictionaries/lindera-ipadic
+
+      # Saved when its key was not found, as a cache is not replaced.
+      - name: Save the Maven cache
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}

@@ -1,0 +1,5 @@
+# The Maven Wrapper: mvnw, which bash runs on Windows too (the CI) and which
+# needs LF there; and mvnw.cmd, which cmd.exe runs, CRLF. The same as
+# lindera-java in lindera/lindera.
+/mvnw text eol=lf
+/mvnw.cmd text eol=crlf
