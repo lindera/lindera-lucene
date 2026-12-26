@@ -1,0 +1,14 @@
+[book]
+authors = ["Lindera Project"]
+language = "en"
+src = "src"
+title = "lindera-lucene Documentation"
+description = "Apache Lucene analysis components that tokenize text with Lindera"
+
+[build]
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/lindera/lindera-lucene"
+edit-url-template = "https://github.com/lindera/lindera-lucene/edit/main/docs/{path}"
+site-url = "/lindera-lucene/"

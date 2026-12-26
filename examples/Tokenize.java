@@ -18,6 +18,7 @@
 //
 // <dictionary> is the directory of a built Lindera dictionary, such as lindera-ipadic.
 
+// ANCHOR: example
 import dev.lindera.lucene.analysis.tokenattributes.LinderaTokenAttribute;
 import java.io.IOException;
 import org.apache.lucene.analysis.Analyzer;
@@ -60,3 +61,4 @@ public final class Tokenize {
     }
   }
 }
+// ANCHOR_END: example

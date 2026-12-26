@@ -1,0 +1,47 @@
+# lindera-lucene
+
+[日本語](https://lindera.github.io/lindera-lucene/ja/)
+
+lindera-lucene gives [Apache Lucene](https://lucene.apache.org/) analysis components that tokenize text with [Lindera](https://github.com/lindera/lindera), a morphological analyzer for Japanese, Korean, and Chinese. It is a thin layer between Lucene and lindera-java (`dev.lindera:lindera`), the Java binding of Lindera: the segmentation runs in Lindera, with the dictionaries of Lindera.
+
+```java
+Analyzer analyzer =
+    CustomAnalyzer.builder()
+        .withTokenizer("lindera", "dictionary", "/path/to/lindera-ipadic")
+        .build();
+```
+
+## Components
+
+| Component | Type of Lucene | SPI name | Status |
+| --- | --- | --- | --- |
+| `LinderaTokenizer` | `Tokenizer` | `lindera` | Available |
+| `LinderaTokenAttribute` | `Attribute` | None | Available |
+| `LinderaCharFilter` | `CharFilter` | Not decided | Planned ([#1](https://github.com/lindera/lindera-lucene/issues/1)) |
+| `LinderaTokenFilter` | `TokenFilter` | Not decided | Planned ([#1](https://github.com/lindera/lindera-lucene/issues/1)) |
+| `LinderaAnalyzer` | `Analyzer` | None | Planned ([#1](https://github.com/lindera/lindera-lucene/issues/1)) |
+
+Until the filters are there, a Lindera tokenizer can run the filters of Lindera itself: see [Filters of Lindera](guide/tokenizer.md#filters-of-lindera).
+
+## What it runs with
+
+| | Supported |
+| --- | --- |
+| Java | 21 or later. CI tests 21 and 25, and the newest release every week |
+| Lucene | 10, built and tested with 10.6.1 |
+| Lindera | 7.4.3 |
+| Platforms | Linux (glibc), macOS, and Windows, each on x86_64 and ARM64: those for which the jar of lindera-java has a native library |
+
+## Where to go
+
+| You want to | Read |
+| --- | --- |
+| Add the library to a project, and get a dictionary | [Installation](guide/installation.md) |
+| Analyze a text | [Quick Start](guide/quickstart.md) |
+| Split compound words, add words, or read the part of speech of a term | [Tokenizer](guide/tokenizer.md) |
+| Know what an error or a warning means | [Troubleshooting](guide/troubleshooting.md) |
+| Change the library itself | [Build](development/build.md), the first page of the developer guide |
+
+## License
+
+lindera-lucene is released under the [Apache License 2.0](https://github.com/lindera/lindera-lucene/blob/main/LICENSE). Each dictionary has a license of its own.

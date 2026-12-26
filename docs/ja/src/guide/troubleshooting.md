@@ -1,0 +1,52 @@
+# トラブルシューティング
+
+factory は作られるときに辞書を読み込みます。そのため、引数の誤りは、最初の文書を処理するときではなく、`CustomAnalyzer.Builder.withTokenizer` の `IllegalArgumentException` になります。その原因（cause）に Lindera のメッセージが入っています。
+
+## 辞書を読み込めない
+
+```text
+java.lang.IllegalArgumentException: Cannot load the dictionary /no/such/lindera-ipadic
+dev.lindera.LinderaException: Failed to load dictionary from '/no/such/lindera-ipadic': LinderaError(kind=Io, source=Dictionary path does not exist: /no/such/lindera-ipadic)
+```
+
+引数 `dictionary` に渡すのは、配布物の zip ではなく、その中にある `lindera-ipadic` のようなディレクトリです。[辞書](installation.md#辞書)を見てください。
+
+```text
+java.lang.IllegalArgumentException: Cannot load the dictionary embedded://ipadic
+dev.lindera.LinderaException: Failed to load dictionary from 'embedded://ipadic': LinderaError(kind=Dictionary, source=embedded://ipadic: this build does not embed ipadic, which the feature embed-ipadic embeds, and this build embeds no dictionary; load a built dictionary from its directory instead, such as one of a release)
+```
+
+lindera-java の jar のネイティブライブラリは、辞書を組み込んでいません。ディレクトリを渡してください。
+
+## ユーザー辞書を読み込めない
+
+```text
+java.lang.IllegalArgumentException: Cannot load the user dictionary /no/such/user.csv
+dev.lindera.LinderaException: Failed to load user dictionary from '/no/such/user.csv': LinderaError(kind=Io, source=Failed to open user dictionary CSV file: "/no/such/user.csv")
+```
+
+相対パスは、JVM の作業ディレクトリから始まります。
+
+## 知らない引数、知らないモード
+
+```text
+java.lang.IllegalArgumentException: Unknown parameters: {discardPunctuation=true}
+```
+
+```text
+java.lang.IllegalArgumentException: Unknown mode: search
+dev.lindera.LinderaException: LinderaError(kind=Mode, source=Invalid mode: search)
+```
+
+引数は、Lucene の `JapaneseTokenizerFactory` のものとは違います。[factory で作る](tokenizer.md#factory-で作る)を見てください。
+
+## A restricted method in java.lang.System has been called
+
+```text
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by dev.lindera.NativeLibrary in an unnamed module (file:/home/me/.m2/repository/dev/lindera/lindera/7.4.3/lindera-7.4.3.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+```
+
+Java 24 以降は、lindera-java がネイティブライブラリを読み込むときに、この警告を出します。JVM を `--enable-native-access=ALL-UNNAMED` を付けて起動してください。
