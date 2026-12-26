@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>dev.lindera</groupId>
+  <artifactId>lindera-lucene</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+
+  <name>Lindera for Lucene</name>
+  <description>Apache Lucene analysis components (tokenizer, character filters and token filters) backed by Lindera, a morphological analysis engine for CJK text.</description>
+  <url>https://github.com/lindera/lindera-lucene</url>
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Minoru Osuka</name>
+      <url>https://github.com/mosuka</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/lindera/lindera-lucene.git</connection>
+    <developerConnection>scm:git:git@github.com:lindera/lindera-lucene.git</developerConnection>
+    <url>https://github.com/lindera/lindera-lucene</url>
+  </scm>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>21</maven.compiler.release>
+    <lindera.version>7.4.3</lindera.version>
+    <lucene.version>10.6.1</lucene.version>
+    <!-- The prebuilt dictionary the tests load, from the GitHub Releases of
+         Lindera. The digest is the one GitHub records for the asset. -->
+    <lindera.test.dictionary.name>lindera-ipadic</lindera.test.dictionary.name>
+    <lindera.test.dictionary.url>https://github.com/lindera/lindera/releases/download/v${lindera.version}/${lindera.test.dictionary.name}-${lindera.version}.zip</lindera.test.dictionary.url>
+    <lindera.test.dictionary.sha256>645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30</lindera.test.dictionary.sha256>
+    <lindera.test.dictionary.dir>${project.build.directory}/dictionaries</lindera.test.dictionary.dir>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>dev.lindera</groupId>
+      <artifactId>lindera</artifactId>
+      <version>${lindera.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.lucene</groupId>
+      <artifactId>lucene-core</artifactId>
+      <version>${lucene.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.lucene</groupId>
+      <artifactId>lucene-analysis-common</artifactId>
+      <version>${lucene.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.lucene</groupId>
+      <artifactId>lucene-test-framework</artifactId>
+      <version>${lucene.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.7.0</version>
+        <executions>
+          <execution>
+            <id>enforce-versions</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion>
+                  <version>[21,)</version>
+                </requireJavaVersion>
+                <requireMavenVersion>
+                  <version>[3.9,)</version>
+                </requireMavenVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <configuration>
+          <release>21</release>
+          <compilerArgs>
+            <arg>-Xlint:all</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <!-- The dictionary of the tests: downloaded once into the cache of the
+           plugin (~/.m2/repository/.cache), checked against its digest, and
+           unpacked into target/dictionaries/<name>. -->
+      <plugin>
+        <groupId>com.googlecode.maven-download-plugin</groupId>
+        <artifactId>download-maven-plugin</artifactId>
+        <version>1.13.0</version>
+        <executions>
+          <execution>
+            <id>download-test-dictionary</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <url>${lindera.test.dictionary.url}</url>
+              <sha256>${lindera.test.dictionary.sha256}</sha256>
+              <unpack>true</unpack>
+              <outputDirectory>${lindera.test.dictionary.dir}</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- The native access is enabled, so that Java 24 and later do not warn
+           when lindera-java loads its native library. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.7.0</version>
+        <configuration>
+          <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+          <systemPropertyVariables>
+            <lindera.test.dictionary>${lindera.test.dictionary.dir}/${lindera.test.dictionary.name}</lindera.test.dictionary>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.5.1</version>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>dev.lindera.lucene</Automatic-Module-Name>
+              <Implementation-Version>${project.version}</Implementation-Version>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.2.0</version>
+      </plugin>
+      <!-- The Javadoc of the public API, whose warnings fail the build. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <doclint>all</doclint>
+          <failOnWarnings>true</failOnWarnings>
+          <quiet>true</quiet>
+        </configuration>
+      </plugin>
+      <!-- The format of the Java sources: spotless:check fails on a change,
+           spotless:apply makes it. -->
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <java>
+            <includes>
+              <include>src/main/java/**/*.java</include>
+              <include>src/test/java/**/*.java</include>
+              <include>examples/**/*.java</include>
+            </includes>
+            <googleJavaFormat>
+              <version>2.0.0</version>
+            </googleJavaFormat>
+          </java>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
