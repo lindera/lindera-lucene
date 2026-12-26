@@ -135,9 +135,12 @@ jobs:
 
   publish-maven-central:
     name: Publish to Maven Central
-    # create-release is skipped in a run by hand, and this job is not.
-    needs: [create-release]
-    if: ${{ !cancelled() && !failure() }}
+    # create-release is skipped in a run by hand, and this job is not. The results
+    # are named, as a job that ran out of time is cancelled, and not a failure.
+    needs: [test, create-release]
+    if: >-
+      !cancelled() && needs.test.result == 'success' &&
+      (needs.create-release.result == 'success' || !startsWith(github.ref, 'refs/tags/'))
     runs-on: ubuntu-latest
     # The plugin waits up to 30 minutes for the Central Portal.
     timeout-minutes: 60

@@ -96,5 +96,10 @@ jobs:
             maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.java }}-
             maven-${{ runner.os }}-${{ runner.arch }}-
 
+      # The cache has the dictionary of the tests too, which this run downloads
+      # again, to see that it still can.
+      - name: Remove the dictionary from the cache
+        run: rm -rf ~/.m2/repository/.cache/download-maven-plugin
+
       - name: Build and test
         run: ./mvnw -B -ntp verify
