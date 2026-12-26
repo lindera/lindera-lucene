@@ -1,0 +1,35 @@
+# テスト
+
+## テストの流し方
+
+```shell
+./mvnw verify
+```
+
+最初の実行では、Lindera のリリースから IPADIC の辞書 `lindera-ipadic-7.4.3.zip` をダウンロードし、SHA-256 を `pom.xml` の値と照らして、ローカルの Maven リポジトリに残します。ビルドのたびに、それを `target/dictionaries/` に展開します。
+
+テストを 1 つだけ流すには、次のようにします。
+
+```shell
+./mvnw verify -Dtest=TestLinderaTokenizer#testSegments
+```
+
+## テストが確かめること
+
+| ファイル | 確かめること |
+| --- | --- |
+| `TestLinderaTokenizer.java` | モードごと、Lucene の文字フィルターの後、Lindera のトークンフィルターの後の、語とその offset・position。属性。サロゲート。`BaseTokenStreamTestCase` の検査を使った、ランダムなテキスト |
+| `TestLinderaTokenizerFactory.java` | factory の引数とそのエラー、ユーザー辞書、SPI の名前と `CustomAnalyzer` からの利用 |
+
+Lucene のテストフレームワークを使います。実行のたびに、シード、ロケール、タイムゾーンがランダムに選ばれます。テストが失敗すると、`-Dtests.seed=<シード>` を含む Gradle のコマンドが出力されます。このオプションを `./mvnw verify` に付けると、同じシードで流し直せます。
+
+## CI
+
+| ワークフロー | 起動するとき | 流すもの |
+| --- | --- | --- |
+| `regression.yml` | pull request と、`main` への push のたび | Format は、整形と Javadoc の検査です。Test は、Linux・macOS・Windows の x86_64 と ARM64 で、Java 21 と 25 を使って `./mvnw verify` を流します。Windows の ARM64 には Temurin の Java 25 がないので、Java 21 だけです。Linux の x86_64 と Java 25 のジョブは、[クイックスタート](../guide/quickstart.md)の例も動かします |
+| `periodic.yml` | 毎週日曜 | 同じものと、Linux の x86_64 で最新の JDK を使ったテスト |
+| `release.yml` | タグ | 公開の前に、`regression.yml` と同じもの（[リリース](release.md)を参照） |
+| `deploy-docs.yml` | ドキュメントの変更 | 本のビルド（[ドキュメント](documentation.md)を参照） |
+
+どれも手動で起動できます。

@@ -6,7 +6,8 @@
 
   <groupId>dev.lindera</groupId>
   <artifactId>lindera-lucene</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <!-- The version of the Lindera that it depends on (lindera.version). -->
+  <version>7.4.3</version>
   <packaging>jar</packaging>
 
   <name>Lindera for Lucene</name>
@@ -195,4 +196,74 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- What Maven Central asks for beyond the jar and the POM: the jars of the
+         sources and of the Javadoc, and a signature of each file. "deploy" then
+         makes a bundle of them, uploads it to the Central Portal, and waits
+         until the portal has validated and published it. With -DskipUpload, it
+         makes the bundle, target/central-publishing/central-bundle.zip, and
+         uploads nothing; with -Dgpg.skip, it signs nothing. -->
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.4.0</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-javadoc</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- The passphrase of the key is in MAVEN_GPG_PASSPHRASE. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.8</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- The user token of the Central Portal is that of the server
+               "central" in settings.xml. -->
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <deploymentName>${project.artifactId}-${project.version}</deploymentName>
+              <autoPublish>true</autoPublish>
+              <waitUntil>published</waitUntil>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
