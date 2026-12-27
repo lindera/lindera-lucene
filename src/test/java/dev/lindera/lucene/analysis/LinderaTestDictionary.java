@@ -14,29 +14,45 @@ package dev.lindera.lucene.analysis;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** The dictionary of the tests: IPADIC, which the build downloads and unpacks (pom.xml). */
+/** The dictionaries of the tests, which the build downloads and unpacks (pom.xml). */
 final class LinderaTestDictionary {
-  /** The system property that the build sets to the directory of the dictionary. */
-  static final String PROPERTY = "lindera.test.dictionary";
+  /** The system property that the build sets to the directory the dictionaries are in. */
+  static final String PROPERTY = "lindera.test.dictionaries";
 
   private LinderaTestDictionary() {}
 
   /**
-   * The directory of the dictionary.
+   * The directory of IPADIC.
    *
    * @return the directory
-   * @throws IllegalStateException the property is not set, or names no directory
+   * @throws IllegalStateException the property is not set, or the dictionary is not there
    */
   static String path() {
-    String path = System.getProperty(PROPERTY);
-    if (path == null || !Files.isDirectory(Path.of(path))) {
+    return path("lindera-ipadic");
+  }
+
+  /**
+   * The directory of ko-dic.
+   *
+   * @return the directory
+   * @throws IllegalStateException the property is not set, or the dictionary is not there
+   */
+  static String koDicPath() {
+    return path("lindera-ko-dic");
+  }
+
+  private static String path(String name) {
+    String directory = System.getProperty(PROPERTY);
+    if (directory == null || !Files.isDirectory(Path.of(directory, name))) {
       throw new IllegalStateException(
-          "The tests need the directory of a Lindera IPADIC dictionary in the system property "
+          "The tests need the dictionary "
+              + name
+              + " in the directory that the system property "
               + PROPERTY
-              + " (got "
-              + path
+              + " names (got "
+              + directory
               + "); run them with ./mvnw test, which downloads it");
     }
-    return path;
+    return Path.of(directory, name).toString();
   }
 }

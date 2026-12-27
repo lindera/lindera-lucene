@@ -6,7 +6,7 @@
 ./mvnw verify
 ```
 
-The first run downloads the IPADIC dictionary, `lindera-ipadic-7.4.3.zip`, from the releases of Lindera, checks its SHA-256 against `pom.xml`, and keeps it in the local Maven repository. Each build unpacks it into `target/dictionaries/`.
+The first run downloads two dictionaries from the releases of Lindera, IPADIC (`lindera-ipadic-7.4.3.zip`) and ko-dic (`lindera-ko-dic-7.4.3.zip`), checks their SHA-256 against `pom.xml`, and keeps them in the local Maven repository. Each build unpacks them into `target/dictionaries/`.
 
 A single test:
 
@@ -20,6 +20,10 @@ A single test:
 | --- | --- |
 | `TestLinderaTokenizer.java` | The terms, their offsets and positions, with the modes, with a character filter of Lucene, and with token filters of Lindera; the attribute; surrogates; and random texts, with the checks of `BaseTokenStreamTestCase` |
 | `TestLinderaTokenizerFactory.java` | The arguments of the factory and their errors, the user dictionary, and the factory by its SPI name and in a `CustomAnalyzer` |
+| `TestLinderaCharFilter.java` | The text and the offsets of each character filter of Lindera, also with a character filter of Lucene before and after |
+| `TestLinderaTokenFilter.java` | That each token filter after the tokenizer gives what it gives inside the tokenizer; the positions of tokens that are removed, joined, split and stacked; filters of Lucene before it; and the error without a dictionary |
+| `TestLinderaCharFilterFactory.java`, `TestLinderaTokenFilterFactory.java` | The arguments of the factories and their errors, and the factories by their SPI name and in a `CustomAnalyzer` |
+| `TestLinderaAnalyzer.java` | The terms by default and with each setting, the terms of `normalize`, and `close` |
 
 They use the test framework of Lucene, which picks a random seed, locale and time zone for each run. A failure prints a command for Gradle with `-Dtests.seed=<seed>`: add that option to `./mvnw verify` to run the tests with the same seed.
 
@@ -27,7 +31,7 @@ They use the test framework of Lucene, which picks a random seed, locale and tim
 
 | Workflow | When | What it runs |
 | --- | --- | --- |
-| `regression.yml` | On each pull request, and each push to `main` | Format: the format and the Javadoc. Test: `./mvnw verify` on Linux, macOS and Windows, each on x86_64 and on ARM64, with Java 21 and 25. On Windows on ARM64, only with Java 21, as Temurin has no Java 25 for it. The job of Linux on x86_64 with Java 25 runs the example of [Quick Start](../guide/quickstart.md) too |
+| `regression.yml` | On each pull request, and each push to `main` | Format: the format and the Javadoc. Test: `./mvnw verify` on Linux, macOS and Windows, each on x86_64 and on ARM64, with Java 21 and 25. On Windows on ARM64, only with Java 21, as Temurin has no Java 25 for it. The job of Linux on x86_64 with Java 25 runs the examples of [Quick Start](../guide/quickstart.md) and [Analyzer](../guide/analyzer.md) too |
 | `periodic.yml` | Every Sunday | The same, and the tests with the newest JDK on Linux on x86_64 |
 | `release.yml` | On a tag | The same as `regression.yml`, before it publishes (see [Release](release.md)) |
 | `deploy-docs.yml` | On a change of the documentation | The build of the books (see [Documentation](documentation.md)) |

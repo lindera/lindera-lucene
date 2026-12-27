@@ -45,8 +45,9 @@ import org.apache.lucene.util.AttributeFactory;
  * }</pre>
  *
  * <p>The factory loads the dictionary, the user dictionary and one Lindera tokenizer when it is
- * made, and all the tokenizers it creates share them. Their native memory is freed when the factory
- * and its tokenizers are no longer reachable.
+ * made, and all the tokenizers it creates share them, and give the dictionary to the {@link
+ * LinderaTokenFilter}s after them. Their native memory is freed when the factory and its tokenizers
+ * are no longer reachable.
  */
 public final class LinderaTokenizerFactory extends TokenizerFactory {
   /** The SPI name of the factory. */
@@ -61,6 +62,7 @@ public final class LinderaTokenizerFactory extends TokenizerFactory {
   /** The argument that names the mode. */
   public static final String MODE = "mode";
 
+  private final Dictionary dictionary;
   private final dev.lindera.Tokenizer tokenizer;
 
   /**
@@ -84,11 +86,11 @@ public final class LinderaTokenizerFactory extends TokenizerFactory {
     } catch (LinderaException e) {
       throw new IllegalArgumentException("Unknown mode: " + modeName, e);
     }
-    // The native tokenizer keeps references of its own to the dictionaries, so they are closed as
-    // soon as it is made.
-    try (Dictionary dictionary = loadDictionary(dictionaryUri);
-        UserDictionary userDictionary =
-            userDictionaryUri == null ? null : loadUserDictionary(userDictionaryUri, dictionary)) {
+    this.dictionary = loadDictionary(dictionaryUri);
+    // The native tokenizer keeps a reference of its own to the user dictionary, which is closed as
+    // soon as the tokenizer is made.
+    try (UserDictionary userDictionary =
+        userDictionaryUri == null ? null : loadUserDictionary(userDictionaryUri, dictionary)) {
       this.tokenizer =
           dev.lindera.Tokenizer.create(
               dictionary,
@@ -107,7 +109,7 @@ public final class LinderaTokenizerFactory extends TokenizerFactory {
 
   @Override
   public LinderaTokenizer create(AttributeFactory factory) {
-    return new LinderaTokenizer(factory, tokenizer);
+    return new LinderaTokenizer(factory, tokenizer, dictionary);
   }
 
   private static Dictionary loadDictionary(String uri) {

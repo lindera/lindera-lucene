@@ -13,15 +13,13 @@ Analyzer analyzer =
 
 ## コンポーネント
 
-| コンポーネント | Lucene の型 | SPI の名前 | 状況 |
+| コンポーネント | Lucene の型 | SPI の名前 | すること |
 | --- | --- | --- | --- |
-| `LinderaTokenizer` | `Tokenizer` | `lindera` | 利用できます |
-| `LinderaTokenAttribute` | `Attribute` | なし | 利用できます |
-| `LinderaCharFilter` | `CharFilter` | 未定 | 予定（[#1](https://github.com/lindera/lindera-lucene/issues/1)） |
-| `LinderaTokenFilter` | `TokenFilter` | 未定 | 予定（[#1](https://github.com/lindera/lindera-lucene/issues/1)） |
-| `LinderaAnalyzer` | `Analyzer` | なし | 予定（[#1](https://github.com/lindera/lindera-lucene/issues/1)） |
-
-フィルターができるまでは、Lindera のフィルターを Lindera のトークナイザーの中で動かせます。手順は [Lindera のフィルター](guide/tokenizer.md#lindera-のフィルター)にあります。
+| `LinderaTokenizer` | `Tokenizer` | `lindera` | Lindera の辞書でテキストを分かち書きします |
+| `LinderaCharFilter` | `CharFilter` | `lindera` | Lindera の文字フィルターを動かします |
+| `LinderaTokenFilter` | `TokenFilter` | `lindera` | Lindera のトークンフィルターを動かします |
+| `LinderaAnalyzer` | `Analyzer` | なし | IPADIC の辞書で、日本語のテキストを検索用に解析します |
+| `LinderaTokenAttribute` | `Attribute` | なし | 語の、辞書にある詳細を持ちます |
 
 ## 動作環境
 
@@ -39,6 +37,8 @@ Analyzer analyzer =
 | プロジェクトにライブラリを加える、辞書を手に入れる | [インストール](guide/installation.md) |
 | テキストを解析する | [クイックスタート](guide/quickstart.md) |
 | 複合語を分割する、単語を加える、語の品詞を読む | [トークナイザー](guide/tokenizer.md) |
+| Lindera のフィルターで、文字を正規化する、語を変える、語を取り除く | [フィルター](guide/filters.md) |
+| すぐに使える analyzer で日本語のテキストを検索する | [Analyzer](guide/analyzer.md) |
 | エラーや警告の意味を調べる | [トラブルシューティング](guide/troubleshooting.md) |
 | ライブラリそのものを変更する | 開発者ガイドの最初のページの[ビルド](development/build.md) |
 

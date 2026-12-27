@@ -10,6 +10,8 @@
 - [Installation](guide/installation.md)
 - [Quick Start](guide/quickstart.md)
 - [Tokenizer](guide/tokenizer.md)
+- [Filters](guide/filters.md)
+- [Analyzer](guide/analyzer.md)
 - [Troubleshooting](guide/troubleshooting.md)
 
 # Developer Guide

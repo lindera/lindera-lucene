@@ -6,7 +6,7 @@ lindera-lucene の版の番号は、依存する Lindera の版の番号と同�
 
 | ファイル | 版を持つもの |
 | --- | --- |
-| `pom.xml` | プロジェクトの `version`、プロパティ `lindera.version`、`lindera-ipadic-<版>.zip` の SHA-256 であるプロパティ `lindera.test.dictionary.sha256` |
+| `pom.xml` | プロジェクトの `version`、プロパティ `lindera.version`、`lindera-ipadic-<版>.zip` と `lindera-ko-dic-<版>.zip` の SHA-256 であるプロパティ `lindera.test.ipadic.sha256` と `lindera.test.ko-dic.sha256` |
 | `docs/src/README.md`、`docs/ja/src/README.md` | Lindera の版 |
 | `docs/src/guide/installation.md`、`docs/ja/src/guide/installation.md` | 依存と、辞書の配布物 |
 | `docs/src/guide/troubleshooting.md`、`docs/ja/src/guide/troubleshooting.md` | 警告に出る jar のパス |
@@ -18,11 +18,13 @@ lindera-lucene の版の番号は、依存する Lindera の版の番号と同�
 
 ```shell
 gh api repos/lindera/lindera/releases/tags/v7.4.3 \
-  --jq '.assets[] | select(.name == "lindera-ipadic-7.4.3.zip") | .digest'
+  --jq '.assets[] | select(.name | IN("lindera-ipadic-7.4.3.zip", "lindera-ko-dic-7.4.3.zip"))
+    | .name + " " + .digest'
 ```
 
 ```text
-sha256:645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30
+lindera-ipadic-7.4.3.zip sha256:645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30
+lindera-ko-dic-7.4.3.zip sha256:71233f174208aef0d93b0a509ce8470966fbc16ddf859bd3d9a2cd1d04035af8
 ```
 
 ## リリースの手順

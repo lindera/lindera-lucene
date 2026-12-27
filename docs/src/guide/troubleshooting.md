@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The factory loads the dictionaries when it is made, so a wrong argument is an `IllegalArgumentException` from `CustomAnalyzer.Builder.withTokenizer`, and not an error of the first document. Its cause has the message of Lindera.
+The factories load the dictionaries and make the filters when they are made, so a wrong argument is an `IllegalArgumentException` from `withTokenizer`, `addCharFilter` or `addTokenFilter` of `CustomAnalyzer.Builder`, and not an error of the first document. Its cause has the message of Lindera.
 
 ## Cannot load the dictionary
 
@@ -39,6 +39,30 @@ dev.lindera.LinderaException: LinderaError(kind=Mode, source=Invalid mode: searc
 ```
 
 The arguments are not those of the `JapaneseTokenizerFactory` of Lucene. See [With a factory](tokenizer.md#with-a-factory).
+
+## Cannot make the filter
+
+```text
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stemmer
+dev.lindera.LinderaException: LinderaError(kind=Deserialize, source=unsupported token filter: japanese_stemmer)
+```
+
+Lindera has no token filter of the name `kind`. A character filter goes into `addCharFilter`, and a token filter into `addTokenFilter`. See [Filters](filters.md#with-a-factory).
+
+```text
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stop_tags
+dev.lindera.LinderaException: args is not valid JSON: expected value at line 1 column 1
+```
+
+The argument `args` is a JSON object, such as `{"tags": ["助詞"]}`.
+
+## The tokens have no Lindera dictionary
+
+```text
+java.lang.IllegalStateException: The tokens have no Lindera dictionary: LinderaTokenFilter comes after a LinderaTokenizer that was made with its dictionary
+```
+
+This comes with the first text, and not when the analyzer is made. Before the filter there is another tokenizer than `LinderaTokenizer`, or a `LinderaTokenizer` made without its dictionary: give it as in [With a filter of lindera-java](filters.md#with-a-filter-of-lindera-java).
 
 ## A restricted method in java.lang.System has been called
 

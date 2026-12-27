@@ -65,9 +65,11 @@ Analyzer analyzer =
     };
 ```
 
+トークナイザーの後に [`LinderaTokenFilter`](filters.md) を置くときは、辞書も必要です。Lindera のトークナイザーを作った `Dictionary` を、`new LinderaTokenizer(lindera, dictionary)` のように渡してください。
+
 ### Lindera のフィルター
 
-`TokenizerBuilder` には、Lindera の文字フィルターとトークンフィルターを加えられます。フィルターはトークナイザーの中で動きます。次の例は格助詞を取り除きます。
+`TokenizerBuilder` には、Lindera の文字フィルターとトークンフィルターを加えられます。フィルターはトークナイザーの中で動きます。多くのフィルターを使うときは、[フィルターごとに Lucene のコンポーネントにする](filters.md#多くのフィルターを使う)より速くなります。次の例は格助詞を取り除きます。
 
 ```java
 dev.lindera.Tokenizer lindera =
@@ -85,6 +87,8 @@ dev.lindera.Tokenizer lindera =
 | 都 | 2-3 | 1 |
 | 住む | 4-6 | 2 |
 
+テキストの末尾では、中のフィルターが取り除いたトークンをトークナイザーが知らないので、フィールドの次の値との間は空きません。トークナイザーの後に置いた [`LinderaTokenFilter`](filters.md) なら空きます。
+
 フィルターとその引数は、[Lindera のドキュメント](https://lindera.github.io/lindera/)にあります。
 
 ## 語の属性
@@ -94,7 +98,7 @@ dev.lindera.Tokenizer lindera =
 | `CharTermAttribute` | トークンの表層形 |
 | `OffsetAttribute` | Lucene の文字フィルターを通す前の、元のテキストでのトークンの位置。UTF-16 のコード単位で数えます |
 | `PositionIncrementAttribute`、`PositionLengthAttribute` | Lindera が付けた position から求めたもの |
-| `LinderaTokenAttribute` | 辞書にある単語の詳細と ID、辞書にない語かどうか |
+| `LinderaTokenAttribute` | 辞書にある単語の詳細と ID、辞書にない語かどうか。トークナイザーを辞書も渡して作ったときは、その辞書 |
 
 IPADIC の詳細は、4 階層の品詞、活用型、活用形、原形、読み、発音です。
 

@@ -1,0 +1,437 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except
+ * in compliance with the License. You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under the License
+ * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied. See the License for the specific language governing permissions and limitations under
+ * the License.
+ */
+package dev.lindera.lucene.analysis;
+
+import dev.lindera.Dictionary;
+import dev.lindera.Mode;
+import dev.lindera.TokenizerBuilder;
+import dev.lindera.TokenizerOptions;
+import dev.lindera.UserDictionary;
+import dev.lindera.lucene.analysis.tokenattributes.LinderaTokenAttribute;
+import java.io.IOException;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.UnaryOperator;
+import org.apache.lucene.analysis.Analyzer;
+import org.apache.lucene.analysis.LowerCaseFilter;
+import org.apache.lucene.analysis.TokenFilter;
+import org.apache.lucene.analysis.TokenStream;
+import org.apache.lucene.analysis.Tokenizer;
+import org.apache.lucene.analysis.core.WhitespaceTokenizer;
+import org.apache.lucene.analysis.synonym.SynonymGraphFilter;
+import org.apache.lucene.analysis.synonym.SynonymMap;
+import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
+import org.apache.lucene.analysis.tokenattributes.OffsetAttribute;
+import org.apache.lucene.analysis.tokenattributes.PositionIncrementAttribute;
+import org.apache.lucene.analysis.tokenattributes.PositionLengthAttribute;
+import org.apache.lucene.tests.analysis.BaseTokenStreamTestCase;
+import org.apache.lucene.util.CharsRef;
+import org.apache.lucene.util.CharsRefBuilder;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
+
+public class TestLinderaTokenFilter extends BaseTokenStreamTestCase {
+  /** A filter, its arguments, and a text it changes. */
+  private record Case(String kind, String args, String text) {}
+
+  private static final List<Case> JAPANESE =
+      List.of(
+          new Case("japanese_base_form", "{}", "本を読んだ"),
+          new Case(
+              "japanese_compound_word",
+              "{\"tags\": [\"名詞,数\", \"名詞,接尾,助数詞\"], \"new_tag\": \"名詞,数\"}",
+              "10月18日に行く"),
+          new Case("japanese_kana", "{\"kind\": \"hiragana\"}", "𠮷野家のコーヒー"),
+          new Case("japanese_katakana_stem", "{\"min\": 3}", "コンピューターを買う"),
+          new Case("japanese_keep_tags", "{\"tags\": [\"名詞,一般\"]}", "彼は本を読んだ。"),
+          new Case("japanese_number", "{\"tags\": [\"名詞,数\"]}", "一二三円と十五円"),
+          new Case("japanese_reading_form", "{}", "本を読むxyzzy"),
+          new Case("japanese_stop_tags", "{\"tags\": [\"助詞,格助詞,一般\", \"記号,句点\"]}", "彼は本を読んだ。"),
+          new Case("keep_words", "{\"words\": [\"本\", \"彼\"]}", "彼は本を読んだ。"),
+          new Case("length", "{\"min\": 2, \"max\": 3}", "彼はコーヒーを飲んだ。"),
+          new Case("lowercase", "{}", "Linderaの辞書"),
+          new Case("mapping", "{\"mapping\": {\"籠\": \"篭\", \"本\": \"書籍\"}}", "籠原駅で本を読む"),
+          new Case("remove_diacritical_mark", "{\"japanese\": true}", "Caféでガムを買う"),
+          new Case("stop_words", "{\"words\": [\"は\", \"を\"]}", "彼は本を読んだ。"),
+          new Case("uppercase", "{}", "Linderaの辞書"));
+
+  private static final List<Case> KOREAN =
+      List.of(
+          new Case(
+              "korean_compound_word",
+              "{\"tags\": [\"NNG\", \"NNP\"], \"new_tag\": \"CP\"}",
+              "하네다공항한정토트백"),
+          new Case("korean_decompound", "{\"mode\": \"discard\"}", "𠮷 하네다공항한정토트백"),
+          new Case("korean_decompound", "{\"mode\": \"mixed\"}", "서울특별시에서 일한다"),
+          new Case("korean_keep_tags", "{\"tags\": [\"NNG\"]}", "한국어의형태소해석을실시할수있습니다."),
+          new Case("korean_number", "{}", "백이십삼원"),
+          new Case("korean_reading_form", "{}", "大韓民國 만세"),
+          new Case("korean_stop_tags", "{\"tags\": [\"JKG\", \"JKO\"]}", "한국어의형태소해석을실시할수있습니다."));
+
+  private static Dictionary ipadic;
+  private static Dictionary koDic;
+  private static dev.lindera.Tokenizer japanese;
+  private static dev.lindera.Tokenizer korean;
+
+  @BeforeClass
+  public static void beforeClass() {
+    ipadic = Dictionary.load(LinderaTestDictionary.path());
+    koDic = Dictionary.load(LinderaTestDictionary.koDicPath());
+    japanese = dev.lindera.Tokenizer.create(ipadic);
+    korean = dev.lindera.Tokenizer.create(koDic);
+  }
+
+  @AfterClass
+  public static void afterClass() {
+    japanese.close();
+    korean.close();
+    ipadic.close();
+    koDic.close();
+    japanese = null;
+    korean = null;
+    ipadic = null;
+    koDic = null;
+  }
+
+  /** An analyzer of a tokenizer that has its dictionary, and token filters. */
+  private static Analyzer analyzer(
+      dev.lindera.Tokenizer lindera, Dictionary dictionary, UnaryOperator<TokenStream> filters) {
+    return new Analyzer() {
+      @Override
+      protected TokenStreamComponents createComponents(String fieldName) {
+        Tokenizer source = new LinderaTokenizer(newAttributeFactory(), lindera, dictionary);
+        return new TokenStreamComponents(source, filters.apply(source));
+      }
+    };
+  }
+
+  private static dev.lindera.TokenFilter filter(Case c) {
+    return dev.lindera.TokenFilter.create(c.kind, c.args);
+  }
+
+  /** What a stream gives for a text: a line for each token, with all that the filters set. */
+  private static List<String> analyze(Analyzer analyzer, String text) throws IOException {
+    List<String> lines = new ArrayList<>();
+    try (TokenStream stream = analyzer.tokenStream("field", text)) {
+      CharTermAttribute term = stream.getAttribute(CharTermAttribute.class);
+      OffsetAttribute offset = stream.getAttribute(OffsetAttribute.class);
+      PositionIncrementAttribute increment = stream.getAttribute(PositionIncrementAttribute.class);
+      PositionLengthAttribute length = stream.getAttribute(PositionLengthAttribute.class);
+      LinderaTokenAttribute lindera = stream.getAttribute(LinderaTokenAttribute.class);
+      stream.reset();
+      while (stream.incrementToken()) {
+        lines.add(
+            String.join(
+                " ",
+                term.toString(),
+                offset.startOffset() + "-" + offset.endOffset(),
+                "+" + increment.getPositionIncrement(),
+                "x" + length.getPositionLength(),
+                lindera.getDetails().toString(),
+                Long.toString(lindera.getWordId()),
+                Boolean.toString(lindera.isUnknown())));
+      }
+      stream.end();
+    }
+    return lines;
+  }
+
+  /**
+   * Each filter after the tokenizer gives what a Lindera tokenizer with the filter in its pipeline
+   * gives. The filters that are not here are japanese_dependency, which needs a file with a model,
+   * and japanese_dependency_pair, which needs the first one.
+   */
+  public void testSameAsInThePipeline() throws IOException {
+    for (List<Case> cases : List.of(JAPANESE, KOREAN)) {
+      dev.lindera.Tokenizer plain = cases == JAPANESE ? japanese : korean;
+      Dictionary dictionary = cases == JAPANESE ? ipadic : koDic;
+      for (Case c : cases) {
+        try (dev.lindera.TokenFilter filter = filter(c);
+            TokenizerBuilder builder =
+                new TokenizerBuilder().setDictionary(dictionary).appendTokenFilter(filter);
+            dev.lindera.Tokenizer pipeline = builder.build();
+            Analyzer unfiltered = analyzer(plain, dictionary, s -> s);
+            Analyzer after = analyzer(plain, dictionary, s -> new LinderaTokenFilter(s, filter));
+            Analyzer inside = analyzer(pipeline, dictionary, s -> s)) {
+          List<String> actual = analyze(after, c.text);
+          assertEquals(c.toString(), analyze(inside, c.text), actual);
+          assertNotEquals(c + " changes nothing", analyze(unfiltered, c.text), actual);
+        }
+      }
+    }
+  }
+
+  /** Several filters in a row, where each one works on what the one before it made. */
+  public void testSeveralFilters() throws IOException {
+    List<Case> cases =
+        List.of(
+            new Case("japanese_stop_tags", "{\"tags\": [\"助詞,連体化\"]}", ""),
+            new Case(
+                "japanese_compound_word",
+                "{\"tags\": [\"名詞,数\", \"名詞,一般\"], \"new_tag\": \"名詞,一般\"}",
+                ""),
+            new Case("japanese_katakana_stem", "{\"min\": 3}", ""));
+    List<dev.lindera.TokenFilter> filters =
+        cases.stream().map(TestLinderaTokenFilter::filter).toList();
+    try (TokenizerBuilder builder = new TokenizerBuilder().setDictionary(ipadic)) {
+      filters.forEach(builder::appendTokenFilter);
+      try (dev.lindera.Tokenizer pipeline = builder.build();
+          Analyzer inside = analyzer(pipeline, ipadic, s -> s);
+          Analyzer after =
+              analyzer(
+                  japanese,
+                  ipadic,
+                  s -> {
+                    for (dev.lindera.TokenFilter filter : filters) {
+                      s = new LinderaTokenFilter(s, filter);
+                    }
+                    return s;
+                  })) {
+        String text = "本の猫と10 20のコンピューター";
+        assertEquals(analyze(inside, text), analyze(after, text));
+      }
+    } finally {
+      filters.forEach(dev.lindera.TokenFilter::close);
+    }
+  }
+
+  /** A token that a filter removed leaves a gap, also at the end of the text. */
+  public void testRemovedTokens() throws IOException {
+    try (dev.lindera.TokenFilter filter =
+            dev.lindera.TokenFilter.create(
+                "japanese_stop_tags", "{\"tags\": [\"助詞,格助詞,一般\", \"名詞,一般\", \"記号,句点\"]}");
+        Analyzer analyzer = analyzer(japanese, ipadic, s -> new LinderaTokenFilter(s, filter))) {
+      try (TokenStream stream = analyzer.tokenStream("field", "東京都に住む本。")) {
+        assertTokenStreamContents(
+            stream,
+            new String[] {"東京", "都", "住む"},
+            new int[] {0, 2, 4},
+            new int[] {2, 3, 6},
+            null,
+            new int[] {1, 1, 2},
+            new int[] {1, 1, 1},
+            8,
+            2,
+            null,
+            true,
+            null);
+      }
+      // All of them.
+      try (TokenStream stream = analyzer.tokenStream("field", "本。")) {
+        assertTokenStreamContents(
+            stream,
+            new String[0],
+            new int[0],
+            new int[0],
+            null,
+            new int[0],
+            new int[0],
+            2,
+            2,
+            null,
+            true,
+            null);
+      }
+    }
+  }
+
+  /** Tokens merged at the end leave no gap there: the merged one spans their positions. */
+  public void testMergedAtEnd() throws IOException {
+    Case c = JAPANESE.get(1);
+    try (dev.lindera.TokenFilter filter = filter(c);
+        Analyzer analyzer = analyzer(japanese, ipadic, s -> new LinderaTokenFilter(s, filter));
+        TokenStream stream = analyzer.tokenStream("field", "10月18日")) {
+      assertTokenStreamContents(
+          stream,
+          new String[] {"10", "月", "18日"},
+          new int[] {0, 2, 3},
+          new int[] {2, 3, 6},
+          null,
+          new int[] {1, 1, 1},
+          new int[] {1, 1, 2},
+          6,
+          0,
+          null,
+          true,
+          null);
+    }
+  }
+
+  /** A split word over its parts: several tokens at one position. */
+  public void testGraph() throws IOException {
+    try (dev.lindera.TokenFilter filter =
+            dev.lindera.TokenFilter.create("korean_decompound", "{\"mode\": \"mixed\"}");
+        Analyzer analyzer = analyzer(korean, koDic, s -> new LinderaTokenFilter(s, filter))) {
+      assertAnalyzesTo(
+          analyzer,
+          "서울특별시에서",
+          new String[] {"서울특별시", "서울", "특별", "시", "에서"},
+          new int[] {0, 0, 2, 4, 5},
+          new int[] {5, 2, 4, 5, 7},
+          null,
+          new int[] {1, 0, 1, 1, 1},
+          new int[] {3, 1, 1, 1, 1});
+    }
+  }
+
+  /** The filter works on the terms that a filter of Lucene before it wrote. */
+  public void testAfterLuceneFilter() throws IOException {
+    try (dev.lindera.TokenFilter filter =
+            dev.lindera.TokenFilter.create("stop_words", "{\"words\": [\"lindera\"]}");
+        Analyzer analyzer =
+            analyzer(
+                japanese, ipadic, s -> new LinderaTokenFilter(new LowerCaseFilter(s), filter))) {
+      assertAnalyzesTo(
+          analyzer,
+          "LinderaとLucene",
+          new String[] {"と", "lucene"},
+          new int[] {7, 8},
+          new int[] {8, 14},
+          new int[] {2, 1});
+    }
+  }
+
+  /**
+   * Tokens that a synonym filter added, with no Lindera token, are unknown words. The others keep
+   * their details at the positions it moved them to: the particle is still removed.
+   */
+  public void testAfterSynonyms() throws IOException {
+    SynonymMap.Builder builder = new SynonymMap.Builder();
+    CharsRef synonym = SynonymMap.Builder.join(new String[] {"関西", "エアポート"}, new CharsRefBuilder());
+    builder.add(new CharsRef("関西国際空港"), synonym, true);
+    SynonymMap synonyms = builder.build();
+    try (dev.lindera.TokenFilter filter =
+            dev.lindera.TokenFilter.create("japanese_stop_tags", "{\"tags\": [\"助詞,格助詞,一般\"]}");
+        Analyzer analyzer =
+            analyzer(
+                japanese,
+                ipadic,
+                s -> new LinderaTokenFilter(new SynonymGraphFilter(s, synonyms, false), filter))) {
+      assertAnalyzesTo(
+          analyzer,
+          "関西国際空港に行く",
+          new String[] {"関西", "関西国際空港", "エアポート", "行く"},
+          new int[] {0, 0, 0, 7},
+          new int[] {6, 6, 6, 9},
+          null,
+          new int[] {1, 0, 1, 2},
+          new int[] {1, 2, 1, 1});
+      assertEquals("関西 0-6 +1 x1 [] 0 true", analyze(analyzer, "関西国際空港に行く").get(0));
+    }
+  }
+
+  /** A filter that cuts the terms after one char, even between two surrogates. */
+  private static final class CutFilter extends TokenFilter {
+    private final CharTermAttribute term = addAttribute(CharTermAttribute.class);
+
+    CutFilter(TokenStream input) {
+      super(input);
+    }
+
+    @Override
+    public boolean incrementToken() throws IOException {
+      if (!input.incrementToken()) {
+        return false;
+      }
+      term.setLength(1);
+      return true;
+    }
+  }
+
+  /** A lone surrogate that a filter before left becomes the replacement character. */
+  public void testLoneSurrogates() throws IOException {
+    try (dev.lindera.TokenFilter filter = dev.lindera.TokenFilter.create("lowercase");
+        Analyzer analyzer =
+            analyzer(japanese, ipadic, s -> new LinderaTokenFilter(new CutFilter(s), filter))) {
+      assertAnalyzesTo(analyzer, "𠮷", new String[] {String.valueOf((char) 0xFFFD)});
+    }
+  }
+
+  /** The words of a user dictionary keep their details, which the dictionary does not have. */
+  public void testUserDictionary() throws IOException {
+    Path csv = createTempFile("userdic", ".csv");
+    Files.writeString(csv, "トートバッグ限定,カスタム名詞,トートバッグゲンテイ\n", StandardCharsets.UTF_8);
+    try (UserDictionary userDictionary = UserDictionary.loadFor(csv.toString(), ipadic);
+        dev.lindera.Tokenizer lindera =
+            dev.lindera.Tokenizer.create(
+                ipadic, TokenizerOptions.builder().userDictionary(userDictionary).build());
+        dev.lindera.TokenFilter filter =
+            dev.lindera.TokenFilter.create("japanese_keep_tags", "{\"tags\": [\"カスタム名詞\"]}");
+        dev.lindera.TokenFilter reading = dev.lindera.TokenFilter.create("japanese_reading_form");
+        Analyzer analyzer =
+            analyzer(
+                lindera,
+                ipadic,
+                s -> new LinderaTokenFilter(new LinderaTokenFilter(s, filter), reading))) {
+      assertAnalyzesTo(
+          analyzer,
+          "関西国際空港トートバッグ限定",
+          new String[] {"トートバッグゲンテイ"},
+          new int[] {6},
+          new int[] {14},
+          new int[] {2});
+    }
+  }
+
+  /** The dictionary comes with the tokens; without it, the message says what is missing. */
+  public void testNoDictionary() throws IOException {
+    try (dev.lindera.TokenFilter filter = dev.lindera.TokenFilter.create("lowercase")) {
+      for (Tokenizer tokenizer :
+          List.of(new LinderaTokenizer(japanese), new WhitespaceTokenizer())) {
+        tokenizer.setReader(new StringReader("東京"));
+        try (TokenStream stream = new LinderaTokenFilter(tokenizer, filter)) {
+          stream.reset();
+          IllegalStateException e =
+              expectThrows(IllegalStateException.class, stream::incrementToken);
+          assertTrue(e.getMessage(), e.getMessage().contains("LinderaTokenizer"));
+        }
+      }
+    }
+  }
+
+  /** The filter hands the dictionary on, and clears it after the last token. */
+  public void testDictionaryOfTheAttribute() throws IOException {
+    try (dev.lindera.TokenFilter filter = dev.lindera.TokenFilter.create("lowercase");
+        Analyzer analyzer = analyzer(japanese, ipadic, s -> new LinderaTokenFilter(s, filter));
+        TokenStream stream = analyzer.tokenStream("field", "東京")) {
+      LinderaTokenAttribute lindera = stream.getAttribute(LinderaTokenAttribute.class);
+      stream.reset();
+      assertTrue(stream.incrementToken());
+      assertSame(ipadic, lindera.getDictionary());
+      assertFalse(stream.incrementToken());
+      stream.end();
+      assertNull(lindera.getDictionary());
+    }
+  }
+
+  public void testRandomStrings() throws IOException {
+    for (Case c : List.of(JAPANESE.get(0), JAPANESE.get(1), JAPANESE.get(7), KOREAN.get(2))) {
+      boolean isKorean = c.kind.startsWith("korean");
+      try (dev.lindera.TokenFilter filter = filter(c);
+          dev.lindera.Tokenizer decompose =
+              dev.lindera.Tokenizer.create(
+                  ipadic, TokenizerOptions.builder().mode(Mode.DECOMPOSE).build());
+          Analyzer analyzer =
+              analyzer(
+                  isKorean ? korean : decompose,
+                  isKorean ? koDic : ipadic,
+                  s -> new LinderaTokenFilter(s, filter))) {
+        checkRandomData(random(), analyzer, 50 * RANDOM_MULTIPLIER);
+        checkRandomData(random(), analyzer, RANDOM_MULTIPLIER, 8192);
+      }
+    }
+  }
+}

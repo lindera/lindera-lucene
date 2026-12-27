@@ -1,6 +1,6 @@
 # lindera-lucene
 
-[Apache Lucene](https://lucene.apache.org/) analysis components backed by [Lindera](https://github.com/lindera/lindera), a morphological analysis engine for CJK text. `LinderaTokenizer` splits a text into words with a dictionary of Lindera, for Japanese, Korean or Chinese.
+[Apache Lucene](https://lucene.apache.org/) analysis components backed by [Lindera](https://github.com/lindera/lindera), a morphological analysis engine for CJK text. `LinderaTokenizer` splits a text into words with a dictionary of Lindera, for Japanese, Korean or Chinese; `LinderaCharFilter` and `LinderaTokenFilter` run the filters of Lindera; and `LinderaAnalyzer` analyzes Japanese text for searching.
 
 ## Documentation
 
@@ -11,6 +11,8 @@ The documentation is at <https://lindera.github.io/lindera-lucene/>, and in Japa
 | [Installation](https://lindera.github.io/lindera-lucene/guide/installation.html) | The dependency, the dictionaries, and the native access |
 | [Quick Start](https://lindera.github.io/lindera-lucene/guide/quickstart.html) | A program that analyzes a text, with its output |
 | [Tokenizer](https://lindera.github.io/lindera-lucene/guide/tokenizer.html) | The arguments, user dictionaries, the filters of Lindera, and the attributes of a term |
+| [Filters](https://lindera.github.io/lindera-lucene/guide/filters.html) | The character filters and the token filters of Lindera, as components of Lucene |
+| [Analyzer](https://lindera.github.io/lindera-lucene/guide/analyzer.html) | The analyzer for Japanese, and its settings |
 | [Troubleshooting](https://lindera.github.io/lindera-lucene/guide/troubleshooting.html) | The errors, and the warning of Java 24 and later |
 | [Developer Guide](https://lindera.github.io/lindera-lucene/development/build.html) | The build, the tests, the documentation and the release |
 
@@ -46,7 +48,16 @@ Analyzer analyzer =
 
 It splits 関西国際空港限定トートバッグ into 関西国際空港, 限定 and トートバッグ.
 
-The character filters and the token filters of Lindera are planned as components of Lucene in [#1](https://github.com/lindera/lindera-lucene/issues/1).
+To search Japanese text, `LinderaAnalyzer` is ready to use:
+
+```java
+Analyzer analyzer;
+try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic")) {
+  analyzer = new LinderaAnalyzer(dictionary);
+}
+```
+
+It also splits compound words, makes inflected words their base form, and removes the particles.
 
 ## License
 

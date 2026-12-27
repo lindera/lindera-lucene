@@ -10,6 +10,8 @@
 - [インストール](guide/installation.md)
 - [クイックスタート](guide/quickstart.md)
 - [トークナイザー](guide/tokenizer.md)
+- [フィルター](guide/filters.md)
+- [Analyzer](guide/analyzer.md)
 - [トラブルシューティング](guide/troubleshooting.md)
 
 # 開発者ガイド

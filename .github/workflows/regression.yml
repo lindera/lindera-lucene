@@ -114,15 +114,18 @@ jobs:
       - name: Build and test
         run: ./mvnw -B -ntp verify
 
-      # The example of the documentation, with the dictionary that the tests
+      # The examples of the documentation, with the dictionary that the tests
       # downloaded.
-      - name: Run the example
+      - name: Run the examples
         if: matrix.platform.runner == 'ubuntu-latest' && matrix.java == '25'
         run: |
           ./mvnw -B -ntp -q dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
           java --enable-native-access=ALL-UNNAMED \
             -cp "target/classes:$(cat target/classpath.txt)" \
             examples/Tokenize.java target/dictionaries/lindera-ipadic
+          java --enable-native-access=ALL-UNNAMED \
+            -cp "target/classes:$(cat target/classpath.txt)" \
+            examples/Analyze.java target/dictionaries/lindera-ipadic
 
       # Saved when its key was not found, as a cache is not replaced.
       - name: Save the Maven cache

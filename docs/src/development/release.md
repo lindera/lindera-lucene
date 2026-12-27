@@ -6,23 +6,25 @@ A version of lindera-lucene has the number of the version of Lindera that it dep
 
 | File | What has the version |
 | --- | --- |
-| `pom.xml` | `version` of the project, the property `lindera.version`, and the property `lindera.test.dictionary.sha256`, the SHA-256 of `lindera-ipadic-<version>.zip` |
+| `pom.xml` | `version` of the project, the property `lindera.version`, and the properties `lindera.test.ipadic.sha256` and `lindera.test.ko-dic.sha256`, the SHA-256 of `lindera-ipadic-<version>.zip` and of `lindera-ko-dic-<version>.zip` |
 | `docs/src/README.md`, `docs/ja/src/README.md` | The version of Lindera |
 | `docs/src/guide/installation.md`, `docs/ja/src/guide/installation.md` | The dependency, and the archive of the dictionary |
 | `docs/src/guide/troubleshooting.md`, `docs/ja/src/guide/troubleshooting.md` | The path of the jar in the warning |
-| `docs/src/development/testing.md`, `docs/ja/src/development/testing.md` | The archive of the dictionary |
+| `docs/src/development/testing.md`, `docs/ja/src/development/testing.md` | The archives of the dictionaries |
 | This page, and that of the other language | The examples |
 | `README.md` | The dependency, and the archive of the dictionary |
 
-`git grep -nF 7.4.3`, with the version before, finds these places. GitHub gives the SHA-256 of the archive:
+`git grep -nF 7.4.3`, with the version before, finds these places. GitHub gives the SHA-256 of the archives:
 
 ```shell
 gh api repos/lindera/lindera/releases/tags/v7.4.3 \
-  --jq '.assets[] | select(.name == "lindera-ipadic-7.4.3.zip") | .digest'
+  --jq '.assets[] | select(.name | IN("lindera-ipadic-7.4.3.zip", "lindera-ko-dic-7.4.3.zip"))
+    | .name + " " + .digest'
 ```
 
 ```text
-sha256:645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30
+lindera-ipadic-7.4.3.zip sha256:645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30
+lindera-ko-dic-7.4.3.zip sha256:71233f174208aef0d93b0a509ce8470966fbc16ddf859bd3d9a2cd1d04035af8
 ```
 
 ## Make a release

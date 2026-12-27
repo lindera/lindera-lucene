@@ -13,15 +13,13 @@ Analyzer analyzer =
 
 ## Components
 
-| Component | Type of Lucene | SPI name | Status |
+| Component | Type of Lucene | SPI name | What it does |
 | --- | --- | --- | --- |
-| `LinderaTokenizer` | `Tokenizer` | `lindera` | Available |
-| `LinderaTokenAttribute` | `Attribute` | None | Available |
-| `LinderaCharFilter` | `CharFilter` | Not decided | Planned ([#1](https://github.com/lindera/lindera-lucene/issues/1)) |
-| `LinderaTokenFilter` | `TokenFilter` | Not decided | Planned ([#1](https://github.com/lindera/lindera-lucene/issues/1)) |
-| `LinderaAnalyzer` | `Analyzer` | None | Planned ([#1](https://github.com/lindera/lindera-lucene/issues/1)) |
-
-Until the filters are there, a Lindera tokenizer can run the filters of Lindera itself: see [Filters of Lindera](guide/tokenizer.md#filters-of-lindera).
+| `LinderaTokenizer` | `Tokenizer` | `lindera` | Splits a text into words with a dictionary of Lindera |
+| `LinderaCharFilter` | `CharFilter` | `lindera` | Runs a character filter of Lindera |
+| `LinderaTokenFilter` | `TokenFilter` | `lindera` | Runs a token filter of Lindera |
+| `LinderaAnalyzer` | `Analyzer` | None | Analyzes Japanese text for searching, with an IPADIC dictionary |
+| `LinderaTokenAttribute` | `Attribute` | None | Has the details of a term in the dictionary |
 
 ## What it runs with
 
@@ -39,6 +37,8 @@ Until the filters are there, a Lindera tokenizer can run the filters of Lindera 
 | Add the library to a project, and get a dictionary | [Installation](guide/installation.md) |
 | Analyze a text | [Quick Start](guide/quickstart.md) |
 | Split compound words, add words, or read the part of speech of a term | [Tokenizer](guide/tokenizer.md) |
+| Normalize the characters, or change and remove terms, with the filters of Lindera | [Filters](guide/filters.md) |
+| Search Japanese text with an analyzer that is ready to use | [Analyzer](guide/analyzer.md) |
 | Know what an error or a warning means | [Troubleshooting](guide/troubleshooting.md) |
 | Change the library itself | [Build](development/build.md), the first page of the developer guide |
 
