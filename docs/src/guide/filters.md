@@ -82,5 +82,5 @@ Each `LinderaTokenFilter` hands all the tokens of the text to the native library
 
 - Both filters read the whole input into memory before the first character or the first term.
 - When a character filter writes several characters for one, and the tokenizer splits them, the first terms have an empty range at the start of the character. With NFKC and the mode `decompose`, ㍿ becomes 株式 (0-0) and 会社 (0-1). Lucene does not tell a character filter whether an offset is the start or the end of a term. Inside the tokenizer, both terms have the range 0-1.
-- A text that a character filter deletes belongs to the term after it, and at the end of the text to the last term. When `regex` deletes the tags of `<b>東京</b>都`, 東京 has the range 0-5, with `<b>`, and 都 the range 5-10, with `</b>`. The `HTMLStripCharFilter` of Lucene is made for tags.
+- For the same reason, a text that a character filter deletes is in the range of the term before it. When `regex` deletes the tags of `<b>東京</b>都`, 東京 has the range 3-9, with `</b>`, and 都 the range 9-10. The `HTMLStripCharFilter` of Lucene, which is made for tags, gives the same ranges. Inside the tokenizer, 東京 has the range 3-5.
 - `japanese_dependency` needs a file with a model, and `japanese_dependency_pair` needs `japanese_dependency` before it. The tests of lindera-lucene do not cover these two.

@@ -87,11 +87,11 @@ public class TestLinderaCharFilter extends BaseTokenStreamTestCase {
     assertFilters(nfkc, "ｶﾞ𠮷", "ガ𠮷", 0, 2, 3, 4);
   }
 
-  /** Lindera counts a text that is deleted to what comes after it: 本 starts at の. */
+  /** A text that is deleted counts to what comes before it: 本 starts after の. */
   public void testMapping() throws IOException {
     try (CharacterFilter filter =
         CharacterFilter.create("mapping", "{\"mapping\": {\"リンデラ\": \"L\", \"の\": \"\"}}")) {
-      assertFilters(filter, "𠮷リンデラの本", "𠮷L本", 0, 1, 2, 6, 8);
+      assertFilters(filter, "𠮷リンデラの本", "𠮷L本", 0, 1, 2, 7, 8);
     }
   }
 
@@ -99,6 +99,31 @@ public class TestLinderaCharFilter extends BaseTokenStreamTestCase {
     try (CharacterFilter filter =
         CharacterFilter.create("regex", "{\"pattern\": \"\\\\s+\", \"replacement\": \" \"}")) {
       assertFilters(filter, "東京   都", "東京 都", 0, 1, 2, 5, 6);
+    }
+  }
+
+  /** The offsets around the texts that are deleted are those of the filter of Lucene. */
+  public void testDeletedAsLucene() throws IOException {
+    NormalizeCharMap.Builder builder = new NormalizeCharMap.Builder();
+    builder.add("<b>", "");
+    builder.add("</b>", "");
+    NormalizeCharMap map = builder.build();
+    try (CharacterFilter filter =
+        CharacterFilter.create("mapping", "{\"mapping\": {\"<b>\": \"\", \"</b>\": \"\"}}")) {
+      for (UnaryOperator<Reader> filters :
+          List.<UnaryOperator<Reader>>of(
+              reader -> new LinderaCharFilter(reader, filter),
+              reader -> new MappingCharFilter(map, reader))) {
+        try (Analyzer analyzer = analyzer(filters)) {
+          assertAnalyzesTo(
+              analyzer,
+              "<b>東京</b>都",
+              new String[] {"東京", "都"},
+              new int[] {3, 9},
+              new int[] {9, 10});
+          assertAnalyzesTo(analyzer, "東京</b>", new String[] {"東京"}, new int[] {0}, new int[] {6});
+        }
+      }
     }
   }
 

@@ -31,12 +31,21 @@ import org.apache.lucene.analysis.CharFilter;
  * lone surrogate of the input, which has no UTF-8, becomes the replacement character U+FFFD.
  *
  * <p>The offsets of the tokens after the filter are corrected to those of the input. Lucene does
- * not tell a character filter whether an offset is the start or the end of a token, so an offset
- * between the characters that the filter wrote for one character is always the start of that
- * character: when {@code ㍿} becomes {@code 株式会社} and is split into {@code 株式} and {@code 会社}, the
- * first one starts and ends where {@code ㍿} starts. A Lindera tokenizer with the filter in its
- * pipeline ({@link dev.lindera.TokenizerBuilder#appendCharacterFilter(CharacterFilter)}) gives both
- * the whole of {@code ㍿}.
+ * not tell a character filter whether an offset is the start or the end of a token, so each one is
+ * corrected as a start, as the {@code MappingCharFilter} of Lucene does:
+ *
+ * <ul>
+ *   <li>An offset between the characters that the filter wrote for one character is the start of
+ *       that character. When {@code ㍿} becomes {@code 株式会社} and is split into {@code 株式} and {@code
+ *       会社}, the first one starts and ends where {@code ㍿} starts.
+ *   <li>An offset where the filter deleted characters is the one after them. They are in the range
+ *       of the token before them.
+ * </ul>
+ *
+ * <p>A Lindera tokenizer with the filter in its pipeline ({@link
+ * dev.lindera.TokenizerBuilder#appendCharacterFilter(CharacterFilter)}) corrects the two ends of a
+ * token each in its own way: both tokens have the whole of {@code ㍿}, and the range of a token has
+ * no deleted characters before or after it.
  */
 public final class LinderaCharFilter extends CharFilter {
   private static final int READ_BUFFER_SIZE = 4096;
@@ -45,9 +54,6 @@ public final class LinderaCharFilter extends CharFilter {
 
   /** What the filter made of the input; null until the first read. */
   private FilteredText filtered;
-
-  /** The length of the input, once it is read. */
-  private int inputLength;
 
   /** The index of the next character of the filtered text to read. */
   private int next;
@@ -89,7 +95,6 @@ public final class LinderaCharFilter extends CharFilter {
       text.append(buffer, 0, read);
     }
     LinderaTokenizer.replaceLoneSurrogates(text);
-    inputLength = text.length();
     try {
       return filter.apply(text.toString());
     } catch (LinderaException e) {
@@ -99,11 +104,8 @@ public final class LinderaCharFilter extends CharFilter {
 
   @Override
   protected int correct(int currentOff) {
-    if (filtered == null) {
-      return currentOff;
-    }
-    // The end is that of the input, also when the filter deleted the last characters: Lucene adds
-    // it to the offsets of the next value of the field.
-    return currentOff < filtered.text().length() ? filtered.correctOffset(currentOff) : inputLength;
+    // This makes the end of the filtered text the end of the input, also when the filter deleted
+    // the last characters. Lucene adds it to the offsets of the next value of the field.
+    return filtered == null ? currentOff : filtered.correctStartOffset(currentOff);
   }
 }
