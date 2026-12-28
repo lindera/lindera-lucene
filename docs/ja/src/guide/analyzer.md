@@ -47,10 +47,6 @@ Analyzer analyzer =
 
 別のフィルターを使うなど、それ以外の変更をするときは、[フィルター](filters.md)を並べた `CustomAnalyzer` を作ります。
 
-## 制限
-
-analyzer は lindera-java の `TokenizerBuilder` で作ります。`TokenizerBuilder` は、環境変数 `LINDERA_CONFIG_FILE` が指す設定ファイルを読み、そのフィルターも加えます。`LinderaAnalyzer` を作る環境では、この変数を設定しないでください。設定せずに作ったインデックスと、語が一致しなくなります。
-
 ## プログラムの例
 
 リポジトリの `examples/Analyze.java` は、`LinderaAnalyzer` と、単語の読みを語にする `CustomAnalyzer` でテキストを解析します。

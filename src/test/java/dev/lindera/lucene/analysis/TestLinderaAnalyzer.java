@@ -13,6 +13,7 @@ package dev.lindera.lucene.analysis;
 
 import dev.lindera.Dictionary;
 import dev.lindera.Mode;
+import dev.lindera.TokenizerBuilder;
 import dev.lindera.UserDictionary;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Set;
 import org.apache.lucene.analysis.CharArraySet;
 import org.apache.lucene.analysis.TokenStream;
+import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 import org.apache.lucene.tests.analysis.BaseTokenStreamTestCase;
 import org.apache.lucene.util.BytesRef;
 
@@ -93,6 +95,58 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
           null,
           true,
           null);
+    }
+  }
+
+  /** The configuration file that the environment names changes a builder, and not the analyzer. */
+  public void testEnvironment() throws Exception {
+    Path config = createTempFile("lindera", ".yml");
+    Files.writeString(
+        config,
+        """
+        character_filters:
+          - kind: mapping
+            args:
+              mapping:
+                東京: 大阪
+        """);
+    Path terms = createTempFile("terms", ".txt");
+    ProcessBuilder java =
+        new ProcessBuilder(
+            Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+            "--enable-native-access=ALL-UNNAMED",
+            "-cp",
+            System.getProperty("java.class.path"),
+            InEnvironment.class.getName(),
+            LinderaTestDictionary.path().toString(),
+            terms.toString());
+    java.environment().put("LINDERA_CONFIG_FILE", config.toString());
+    assertEquals(0, java.inheritIO().start().waitFor());
+    assertEquals(List.of("builder: 大阪", "analyzer: 東京"), Files.readAllLines(terms));
+  }
+
+  /** Writes the terms of a text, in a process whose environment the test sets. */
+  public static final class InEnvironment {
+    private InEnvironment() {}
+
+    /**
+     * Runs in the process.
+     *
+     * @param args the dictionary, and the file to write
+     */
+    public static void main(String[] args) throws IOException {
+      try (Dictionary dictionary = Dictionary.load(args[0]);
+          TokenizerBuilder builder = new TokenizerBuilder().setDictionary(dictionary);
+          dev.lindera.Tokenizer tokenizer = builder.build();
+          LinderaAnalyzer analyzer = new LinderaAnalyzer(dictionary);
+          TokenStream stream = analyzer.tokenStream("field", "東京")) {
+        CharTermAttribute term = stream.addAttribute(CharTermAttribute.class);
+        stream.reset();
+        stream.incrementToken();
+        Files.write(
+            Path.of(args[1]),
+            List.of("builder: " + tokenizer.tokenize("東京").get(0).surface(), "analyzer: " + term));
+      }
     }
   }
 

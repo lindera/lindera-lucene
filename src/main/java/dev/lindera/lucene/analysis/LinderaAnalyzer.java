@@ -58,8 +58,8 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
  * <p>The analyzer owns a native tokenizer, which {@link #close()} frees. The dictionaries it is
  * made with can be closed as soon as it is made.
  *
- * <p>The environment variable {@code LINDERA_CONFIG_FILE}, which a {@link TokenizerBuilder} reads,
- * changes the analyzer too: do not set it.
+ * <p>The environment does not change the analyzer: it does not read the configuration file that the
+ * variable {@code LINDERA_CONFIG_FILE} names, as {@link TokenizerBuilder#TokenizerBuilder()} does.
  *
  * <pre>{@code
  * Analyzer analyzer;
@@ -153,7 +153,8 @@ public final class LinderaAnalyzer extends StopwordAnalyzerBase {
     }
     this.tagIndex = tagIndex(dictionary);
     this.normalizer = CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
-    try (TokenizerBuilder builder = new TokenizerBuilder()) {
+    // An empty configuration, as new TokenizerBuilder() reads the one that the environment names.
+    try (TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of())) {
       builder.setDictionary(dictionary).setMode(mode).appendCharacterFilter(normalizer);
       if (userDictionary != null) {
         builder.setUserDictionary(userDictionary);

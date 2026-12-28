@@ -23,7 +23,7 @@ A single test:
 | `TestLinderaCharFilter.java` | The text and the offsets of each character filter of Lindera, also with a character filter of Lucene before and after |
 | `TestLinderaTokenFilter.java` | That each token filter after the tokenizer gives what it gives inside the tokenizer; the positions of tokens that are removed, joined, split and stacked; filters of Lucene before it; and the error without a dictionary |
 | `TestLinderaCharFilterFactory.java`, `TestLinderaTokenFilterFactory.java` | The arguments of the factories and their errors, and the factories by their SPI name and in a `CustomAnalyzer` |
-| `TestLinderaAnalyzer.java` | The terms by default and with each setting, the terms of `normalize`, and `close` |
+| `TestLinderaAnalyzer.java` | The terms by default, with each setting, and with a configuration file in the environment; the terms of `normalize`; and `close` |
 
 They use the test framework of Lucene, which picks a random seed, locale and time zone for each run. A failure prints a command for Gradle with `-Dtests.seed=<seed>`: add that option to `./mvnw verify` to run the tests with the same seed.
 

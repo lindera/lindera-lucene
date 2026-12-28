@@ -47,10 +47,6 @@ The tags of the parts of speech are those of IPADIC. With another dictionary, gi
 
 For any other change, such as another filter, make the analyzer of [the filters](filters.md) in a `CustomAnalyzer`.
 
-## Limits
-
-The analyzer is made with a `TokenizerBuilder` of lindera-java, which reads the configuration file that the environment variable `LINDERA_CONFIG_FILE` names, and adds its filters. Do not set the variable where a `LinderaAnalyzer` is made: the terms would not be those of an index made without it.
-
 ## A program
 
 `examples/Analyze.java` of the repository analyzes a text with `LinderaAnalyzer`, and with a `CustomAnalyzer` that makes the reading of the words the terms:
