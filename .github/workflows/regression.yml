@@ -114,7 +114,7 @@ jobs:
       - name: Build and test
         run: ./mvnw -B -ntp verify
 
-      # The examples of the documentation, with the dictionary that the tests
+      # The examples of the documentation, with the dictionaries that the tests
       # downloaded.
       - name: Run the examples
         if: matrix.platform.runner == 'ubuntu-latest' && matrix.java == '25'
@@ -125,7 +125,13 @@ jobs:
             examples/Tokenize.java target/dictionaries/lindera-ipadic
           java --enable-native-access=ALL-UNNAMED \
             -cp "target/classes:$(cat target/classpath.txt)" \
-            examples/Analyze.java target/dictionaries/lindera-ipadic
+            examples/SearchJapanese.java target/dictionaries/lindera-ipadic
+          java --enable-native-access=ALL-UNNAMED \
+            -cp "target/classes:$(cat target/classpath.txt)" \
+            examples/SearchKorean.java target/dictionaries/lindera-ko-dic
+          java --enable-native-access=ALL-UNNAMED \
+            -cp "target/classes:$(cat target/classpath.txt)" \
+            examples/SearchChinese.java target/dictionaries/lindera-cc-cedict
 
       # Saved when its key was not found, as a cache is not replaced.
       - name: Save the Maven cache

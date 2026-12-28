@@ -75,7 +75,7 @@ Analyzer analyzer =
 dev.lindera.Tokenizer lindera =
     new TokenizerBuilder()
         .setDictionary("/path/to/lindera-ipadic")
-        .appendTokenFilter("japanese_stop_tags", "{\"tags\": [\"助詞,格助詞,一般\"]}")
+        .appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,格助詞,一般")))
         .build();
 ```
 
@@ -89,7 +89,7 @@ dev.lindera.Tokenizer lindera =
 
 テキストの末尾では、中のフィルターが取り除いたトークンをトークナイザーが知らないので、フィールドの次の値との間は空きません。トークナイザーの後に置いた [`LinderaTokenFilter`](filters.md) なら空きます。
 
-`new TokenizerBuilder()` は、環境変数 `LINDERA_CONFIG_FILE` が指す設定ファイルのフィルターも加えます。インデックスと検索には同じフィルターが必要なので、この変数が設定されうる環境では、変数を読まない `TokenizerBuilder.fromConfig(Map.of())` から始めてください。factory と [`LinderaAnalyzer`](analyzer.md) も、この変数を読みません。
+`new TokenizerBuilder()` は、環境変数 `LINDERA_CONFIG_FILE` が指す設定ファイルのフィルターも加えます。インデックスと検索には同じフィルターが必要なので、この変数が設定されうる環境では、変数を読まない `TokenizerBuilder.fromConfig(Map.of())` から始めてください。factory と [`LinderaJapaneseAnalyzer`](analyzer.md) も、この変数を読みません。
 
 フィルターとその引数は、[Lindera のドキュメント](https://lindera.github.io/lindera/)にあります。
 

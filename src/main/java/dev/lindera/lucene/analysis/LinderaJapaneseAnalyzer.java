@@ -64,11 +64,11 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
  * <pre>{@code
  * Analyzer analyzer;
  * try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic")) {
- *   analyzer = new LinderaAnalyzer(dictionary);
+ *   analyzer = new LinderaJapaneseAnalyzer(dictionary);
  * }
  * }</pre>
  */
-public final class LinderaAnalyzer extends StopwordAnalyzerBase {
+public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
   /** A katakana word is stemmed when it has more characters than this. */
   private static final int KATAKANA_STEM_MIN = 3;
 
@@ -122,7 +122,7 @@ public final class LinderaAnalyzer extends StopwordAnalyzerBase {
    * @param dictionary the dictionary, an IPADIC one
    * @throws IllegalStateException the dictionary is closed
    */
-  public LinderaAnalyzer(Dictionary dictionary) {
+  public LinderaJapaneseAnalyzer(Dictionary dictionary) {
     this(dictionary, null, Mode.DECOMPOSE, DEFAULT_STOP_TAGS, CharArraySet.EMPTY_SET);
   }
 
@@ -138,7 +138,7 @@ public final class LinderaAnalyzer extends StopwordAnalyzerBase {
    *     lower case, and with no prolonged sound mark at the end
    * @throws IllegalStateException a dictionary is closed
    */
-  public LinderaAnalyzer(
+  public LinderaJapaneseAnalyzer(
       Dictionary dictionary,
       UserDictionary userDictionary,
       Mode mode,
@@ -246,7 +246,7 @@ public final class LinderaAnalyzer extends StopwordAnalyzerBase {
 
     private boolean isPunctuation() {
       for (int i = 0; i < termAtt.length(); i++) {
-        if (!LinderaAnalyzer.isPunctuation(termAtt.charAt(i))) {
+        if (!LinderaJapaneseAnalyzer.isPunctuation(termAtt.charAt(i))) {
           return false;
         }
       }

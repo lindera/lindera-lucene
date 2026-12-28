@@ -12,6 +12,7 @@
 - [Tokenizer](guide/tokenizer.md)
 - [Filters](guide/filters.md)
 - [Analyzer](guide/analyzer.md)
+- [Search](guide/search.md)
 - [Troubleshooting](guide/troubleshooting.md)
 
 # Developer Guide

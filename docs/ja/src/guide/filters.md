@@ -11,14 +11,23 @@ Lindera には独自のフィルターがあります。文字フィルターは
 | `kind` | はい | `unicode_normalize` や `japanese_base_form` などの、Lindera でのフィルターの名前 |
 | `args` | いいえ | フィルターの引数の JSON のオブジェクト。引数が必要なフィルターもあります |
 
+Lucene の factory は文字列しか受け取らないので、引数は JSON で書きます。Java の text block なら、エスケープは要りません。
+
 ```java
+String nfkc =
+    """
+    {"kind": "nfkc"}
+    """;
+String particles =
+    """
+    {"tags": ["助詞,格助詞,一般"]}
+    """;
 Analyzer analyzer =
     CustomAnalyzer.builder()
-        .addCharFilter("lindera", "kind", "unicode_normalize", "args", "{\"kind\": \"nfkc\"}")
+        .addCharFilter("lindera", "kind", "unicode_normalize", "args", nfkc)
         .withTokenizer("lindera", "dictionary", "/path/to/lindera-ipadic")
         .addTokenFilter("lindera", "kind", "japanese_base_form")
-        .addTokenFilter(
-            "lindera", "kind", "japanese_stop_tags", "args", "{\"tags\": [\"助詞,格助詞,一般\"]}")
+        .addTokenFilter("lindera", "kind", "japanese_stop_tags", "args", particles)
         .build();
 ```
 
@@ -34,20 +43,22 @@ Analyzer analyzer =
 
 ## lindera-java のフィルターから作る
 
-コンストラクターは、lindera-java のフィルターを受け取ります。渡した側がそれを持ち続け、使う analyzer がなくなったら閉じます。1 つの Lindera のフィルターを、いくつの Lucene のフィルターからでも、どのスレッドからでも使えます。
+コンストラクターは、lindera-java のフィルターを受け取ります。その引数は、JSON の代わりに `Map` でも渡せます。フィルターは渡した側が持ち続け、使う analyzer がなくなったら閉じます。1 つの Lindera のフィルターを、いくつの Lucene のフィルターからでも、どのスレッドからでも使えます。
 
 `LinderaTokenFilter` はトークンの辞書を必要とし、それをトークナイザーから受け取ります。`LinderaTokenizer` は、辞書も渡して作ってください。
 
 ```java
 Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
 dev.lindera.Tokenizer lindera = dev.lindera.Tokenizer.create(dictionary);
-dev.lindera.TokenFilter baseForm = dev.lindera.TokenFilter.create("japanese_base_form");
+dev.lindera.TokenFilter particles =
+    dev.lindera.TokenFilter.create(
+        "japanese_stop_tags", Map.of("tags", List.of("助詞,格助詞,一般")));
 Analyzer analyzer =
     new Analyzer() {
       @Override
       protected TokenStreamComponents createComponents(String fieldName) {
         LinderaTokenizer source = new LinderaTokenizer(lindera, dictionary);
-        return new TokenStreamComponents(source, new LinderaTokenFilter(source, baseForm));
+        return new TokenStreamComponents(source, new LinderaTokenFilter(source, particles));
       }
     };
 ```

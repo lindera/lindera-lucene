@@ -31,12 +31,15 @@ import org.apache.lucene.analysis.TokenStream;
  * <p>For example, with {@link org.apache.lucene.analysis.custom.CustomAnalyzer}:
  *
  * <pre>{@code
+ * String particles =
+ *     """
+ *     {"tags": ["助詞,係助詞"]}
+ *     """;
  * Analyzer analyzer =
  *     CustomAnalyzer.builder()
  *         .withTokenizer("lindera", "dictionary", "/path/to/lindera-ipadic")
  *         .addTokenFilter("lindera", "kind", "japanese_base_form")
- *         .addTokenFilter(
- *             "lindera", "kind", "japanese_stop_tags", "args", "{\"tags\": [\"助詞,係助詞\"]}")
+ *         .addTokenFilter("lindera", "kind", "japanese_stop_tags", "args", particles)
  *         .build();
  * }</pre>
  *

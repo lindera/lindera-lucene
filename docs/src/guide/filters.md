@@ -11,14 +11,23 @@ Lindera has filters of its own: character filters, which change a text before th
 | `kind` | Yes | The name of the filter in Lindera, such as `unicode_normalize` or `japanese_base_form` |
 | `args` | No | The arguments of the filter, a JSON object. Some filters need them |
 
+A factory of Lucene takes only strings, so the arguments are JSON. A text block of Java needs no escapes in it:
+
 ```java
+String nfkc =
+    """
+    {"kind": "nfkc"}
+    """;
+String particles =
+    """
+    {"tags": ["助詞,格助詞,一般"]}
+    """;
 Analyzer analyzer =
     CustomAnalyzer.builder()
-        .addCharFilter("lindera", "kind", "unicode_normalize", "args", "{\"kind\": \"nfkc\"}")
+        .addCharFilter("lindera", "kind", "unicode_normalize", "args", nfkc)
         .withTokenizer("lindera", "dictionary", "/path/to/lindera-ipadic")
         .addTokenFilter("lindera", "kind", "japanese_base_form")
-        .addTokenFilter(
-            "lindera", "kind", "japanese_stop_tags", "args", "{\"tags\": [\"助詞,格助詞,一般\"]}")
+        .addTokenFilter("lindera", "kind", "japanese_stop_tags", "args", particles)
         .build();
 ```
 
@@ -34,20 +43,22 @@ The [filters reference of Lindera](https://lindera.github.io/lindera/lindera-ana
 
 ## With a filter of lindera-java
 
-The constructors take a filter of lindera-java, which the caller keeps, and closes when no analyzer uses it any more. One Lindera filter may serve any number of Lucene filters, on any number of threads.
+The constructors take a filter of lindera-java, whose arguments can be a `Map` in place of JSON. It is one that the caller keeps, and closes when no analyzer uses it any more. One Lindera filter may serve any number of Lucene filters, on any number of threads.
 
 `LinderaTokenFilter` needs the dictionary of the tokens, which it takes from the tokenizer: make the `LinderaTokenizer` with its dictionary.
 
 ```java
 Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic");
 dev.lindera.Tokenizer lindera = dev.lindera.Tokenizer.create(dictionary);
-dev.lindera.TokenFilter baseForm = dev.lindera.TokenFilter.create("japanese_base_form");
+dev.lindera.TokenFilter particles =
+    dev.lindera.TokenFilter.create(
+        "japanese_stop_tags", Map.of("tags", List.of("助詞,格助詞,一般")));
 Analyzer analyzer =
     new Analyzer() {
       @Override
       protected TokenStreamComponents createComponents(String fieldName) {
         LinderaTokenizer source = new LinderaTokenizer(lindera, dictionary);
-        return new TokenStreamComponents(source, new LinderaTokenFilter(source, baseForm));
+        return new TokenStreamComponents(source, new LinderaTokenFilter(source, particles));
       }
     };
 ```

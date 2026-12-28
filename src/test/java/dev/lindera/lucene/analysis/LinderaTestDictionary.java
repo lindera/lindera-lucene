@@ -41,6 +41,16 @@ final class LinderaTestDictionary {
     return path("lindera-ko-dic");
   }
 
+  /**
+   * The directory of CC-CEDICT.
+   *
+   * @return the directory
+   * @throws IllegalStateException the property is not set, or the dictionary is not there
+   */
+  static String ccCedictPath() {
+    return path("lindera-cc-cedict");
+  }
+
   private static String path(String name) {
     String directory = System.getProperty(PROPERTY);
     if (directory == null || !Files.isDirectory(Path.of(directory, name))) {

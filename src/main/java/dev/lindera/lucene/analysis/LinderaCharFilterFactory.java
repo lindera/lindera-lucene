@@ -32,9 +32,13 @@ import org.apache.lucene.analysis.CharFilterFactory;
  * <p>For example, with {@link org.apache.lucene.analysis.custom.CustomAnalyzer}:
  *
  * <pre>{@code
+ * String nfkc =
+ *     """
+ *     {"kind": "nfkc"}
+ *     """;
  * Analyzer analyzer =
  *     CustomAnalyzer.builder()
- *         .addCharFilter("lindera", "kind", "unicode_normalize", "args", "{\"kind\": \"nfkc\"}")
+ *         .addCharFilter("lindera", "kind", "unicode_normalize", "args", nfkc)
  *         .withTokenizer("lindera", "dictionary", "/path/to/lindera-ipadic")
  *         .build();
  * }</pre>

@@ -62,6 +62,49 @@ public class TestLinderaTokenFilterFactory extends BaseTokenStreamFactoryTestCas
     }
   }
 
+  /** The parts of a compound and of an inflected word, without the particles and the endings. */
+  public void testKorean() throws IOException {
+    String stopTags =
+        """
+        {"tags": ["JKB", "JKO", "EP", "EF", "SF"]}
+        """;
+    try (Analyzer analyzer =
+        CustomAnalyzer.builder()
+            .withTokenizer("lindera", "dictionary", LinderaTestDictionary.koDicPath())
+            .addTokenFilter("lindera", "kind", "korean_decompound")
+            .addTokenFilter("lindera", "kind", "korean_stop_tags", "args", stopTags)
+            .build()) {
+      assertAnalyzesTo(
+          analyzer,
+          "서울특별시에서 김치를 먹었다.",
+          new String[] {"서울", "특별", "시", "김치", "먹"},
+          new int[] {0, 2, 4, 8, 12},
+          new int[] {2, 4, 5, 10, 13},
+          new int[] {1, 1, 1, 2, 2});
+    }
+  }
+
+  /** The words of a text without spaces, without the stop words. */
+  public void testChinese() throws IOException {
+    String stopWords =
+        """
+        {"words": ["的", "在", "。"]}
+        """;
+    try (Analyzer analyzer =
+        CustomAnalyzer.builder()
+            .withTokenizer("lindera", "dictionary", LinderaTestDictionary.ccCedictPath())
+            .addTokenFilter("lindera", "kind", "stop_words", "args", stopWords)
+            .build()) {
+      assertAnalyzesTo(
+          analyzer,
+          "我昨天在北京的图书馆看书。",
+          new String[] {"我", "昨天", "北京", "图书馆", "看书"},
+          new int[] {0, 1, 4, 7, 10},
+          new int[] {1, 3, 6, 10, 12},
+          new int[] {1, 1, 2, 2, 1});
+    }
+  }
+
   public void testMissingKind() {
     IllegalArgumentException e =
         expectThrows(IllegalArgumentException.class, () -> tokenFilterFactory("lindera"));

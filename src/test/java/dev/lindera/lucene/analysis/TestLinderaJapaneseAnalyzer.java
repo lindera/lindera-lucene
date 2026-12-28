@@ -27,23 +27,24 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 import org.apache.lucene.tests.analysis.BaseTokenStreamTestCase;
 import org.apache.lucene.util.BytesRef;
 
-public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
+public class TestLinderaJapaneseAnalyzer extends BaseTokenStreamTestCase {
 
   /** The default analyzer, whose dictionary is closed before it is used. */
-  private static LinderaAnalyzer analyzer() {
+  private static LinderaJapaneseAnalyzer analyzer() {
     try (Dictionary dictionary = Dictionary.load(LinderaTestDictionary.path())) {
-      return new LinderaAnalyzer(dictionary);
+      return new LinderaJapaneseAnalyzer(dictionary);
     }
   }
 
-  private static LinderaAnalyzer analyzer(Mode mode, Set<String> stopTags, CharArraySet stopWords) {
+  private static LinderaJapaneseAnalyzer analyzer(
+      Mode mode, Set<String> stopTags, CharArraySet stopWords) {
     try (Dictionary dictionary = Dictionary.load(LinderaTestDictionary.path())) {
-      return new LinderaAnalyzer(dictionary, null, mode, stopTags, stopWords);
+      return new LinderaJapaneseAnalyzer(dictionary, null, mode, stopTags, stopWords);
     }
   }
 
   public void testDefaults() throws IOException {
-    try (LinderaAnalyzer analyzer = analyzer()) {
+    try (LinderaJapaneseAnalyzer analyzer = analyzer()) {
       // Compound words are split, and the particle and the auxiliary verbs removed.
       assertAnalyzesTo(
           analyzer,
@@ -66,7 +67,7 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
 
   /** Marks that NFKC makes half-width, which IPADIC does not have, are no terms; letters are. */
   public void testPunctuation() throws IOException {
-    try (LinderaAnalyzer analyzer = analyzer()) {
+    try (LinderaJapaneseAnalyzer analyzer = analyzer()) {
       assertAnalyzesTo(
           analyzer,
           "東京？「大阪」…～１２３％、Ａ＆Ｂ",
@@ -80,7 +81,7 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
 
   /** What is removed at the end counts in the positions, for the next value of the field. */
   public void testRemovedAtEnd() throws IOException {
-    try (LinderaAnalyzer analyzer = analyzer();
+    try (LinderaJapaneseAnalyzer analyzer = analyzer();
         TokenStream stream = analyzer.tokenStream("field", "本を買いました。")) {
       assertTokenStreamContents(
           stream,
@@ -138,7 +139,7 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
       try (Dictionary dictionary = Dictionary.load(args[0]);
           TokenizerBuilder builder = new TokenizerBuilder().setDictionary(dictionary);
           dev.lindera.Tokenizer tokenizer = builder.build();
-          LinderaAnalyzer analyzer = new LinderaAnalyzer(dictionary);
+          LinderaJapaneseAnalyzer analyzer = new LinderaJapaneseAnalyzer(dictionary);
           TokenStream stream = analyzer.tokenStream("field", "東京")) {
         CharTermAttribute term = stream.addAttribute(CharTermAttribute.class);
         stream.reset();
@@ -151,23 +152,25 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
   }
 
   public void testMode() throws IOException {
-    try (LinderaAnalyzer analyzer =
-        analyzer(Mode.NORMAL, LinderaAnalyzer.getDefaultStopTags(), CharArraySet.EMPTY_SET)) {
+    try (LinderaJapaneseAnalyzer analyzer =
+        analyzer(
+            Mode.NORMAL, LinderaJapaneseAnalyzer.getDefaultStopTags(), CharArraySet.EMPTY_SET)) {
       assertAnalyzesTo(analyzer, "関西国際空港に行く", new String[] {"関西国際空港", "行く"});
     }
   }
 
   public void testStopTags() throws IOException {
-    try (LinderaAnalyzer analyzer =
+    try (LinderaJapaneseAnalyzer analyzer =
         analyzer(Mode.DECOMPOSE, Set.of("動詞,自立"), CharArraySet.EMPTY_SET)) {
       assertAnalyzesTo(
           analyzer, "空港に行く", new String[] {"空港", "に"}, new int[] {0, 2}, new int[] {2, 3});
     }
-    try (LinderaAnalyzer analyzer = analyzer(Mode.DECOMPOSE, Set.of(), CharArraySet.EMPTY_SET)) {
+    try (LinderaJapaneseAnalyzer analyzer =
+        analyzer(Mode.DECOMPOSE, Set.of(), CharArraySet.EMPTY_SET)) {
       assertAnalyzesTo(analyzer, "空港に行く", new String[] {"空港", "に", "行く"});
     }
     // A tag is a whole part of speech: this one is that of no particle here.
-    try (LinderaAnalyzer analyzer =
+    try (LinderaJapaneseAnalyzer analyzer =
         analyzer(Mode.DECOMPOSE, Set.of("助詞"), CharArraySet.EMPTY_SET)) {
       assertAnalyzesTo(analyzer, "空港に行く", new String[] {"空港", "に", "行く"});
     }
@@ -176,8 +179,8 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
   /** The stop words are compared with the terms of the index. */
   public void testStopWords() throws IOException {
     CharArraySet stopWords = new CharArraySet(List.of("行く", "the", "サーバ"), false);
-    try (LinderaAnalyzer analyzer =
-        analyzer(Mode.DECOMPOSE, LinderaAnalyzer.getDefaultStopTags(), stopWords)) {
+    try (LinderaJapaneseAnalyzer analyzer =
+        analyzer(Mode.DECOMPOSE, LinderaJapaneseAnalyzer.getDefaultStopTags(), stopWords)) {
       assertAnalyzesTo(
           analyzer,
           "Ｔｈｅ空港とサーバーに行った空港",
@@ -191,15 +194,15 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
   public void testUserDictionary() throws IOException {
     Path csv = createTempFile("userdic", ".csv");
     Files.writeString(csv, "トートバッグ限定,カスタム名詞,トートバッグゲンテイ\n", StandardCharsets.UTF_8);
-    LinderaAnalyzer analyzer;
+    LinderaJapaneseAnalyzer analyzer;
     try (Dictionary dictionary = Dictionary.load(LinderaTestDictionary.path());
         UserDictionary userDictionary = UserDictionary.loadFor(csv.toString(), dictionary)) {
       analyzer =
-          new LinderaAnalyzer(
+          new LinderaJapaneseAnalyzer(
               dictionary,
               userDictionary,
               Mode.DECOMPOSE,
-              LinderaAnalyzer.getDefaultStopTags(),
+              LinderaJapaneseAnalyzer.getDefaultStopTags(),
               CharArraySet.EMPTY_SET);
     }
     try (analyzer) {
@@ -209,14 +212,15 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
 
   /** The default stop tags are those of the JapaneseAnalyzer of Lucene (stoptags.txt). */
   public void testDefaultStopTags() {
-    assertEquals(27, LinderaAnalyzer.getDefaultStopTags().size());
+    assertEquals(27, LinderaJapaneseAnalyzer.getDefaultStopTags().size());
     expectThrows(
-        UnsupportedOperationException.class, () -> LinderaAnalyzer.getDefaultStopTags().clear());
+        UnsupportedOperationException.class,
+        () -> LinderaJapaneseAnalyzer.getDefaultStopTags().clear());
   }
 
   /** A query term that is not tokenized gets the characters and the lower case of the index. */
   public void testNormalize() throws IOException {
-    try (LinderaAnalyzer analyzer = analyzer()) {
+    try (LinderaJapaneseAnalyzer analyzer = analyzer()) {
       assertEquals(new BytesRef("search"), analyzer.normalize("field", "Ｓｅａｒｃｈ"));
       assertEquals(new BytesRef("サーバ"), analyzer.normalize("field", "ｻｰﾊﾞ"));
       // A letter whose lower case is another one in Lindera (and in String.toLowerCase).
@@ -227,7 +231,7 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
 
   /** Closing the analyzer frees its Lindera tokenizer, which a stream then cannot use. */
   public void testClose() {
-    LinderaAnalyzer analyzer = analyzer();
+    LinderaJapaneseAnalyzer analyzer = analyzer();
     TokenStream stream = analyzer.tokenStream("field", "東京");
     analyzer.close();
     analyzer.close();
@@ -238,11 +242,11 @@ public class TestLinderaAnalyzer extends BaseTokenStreamTestCase {
   public void testClosedDictionary() {
     Dictionary dictionary = Dictionary.load(LinderaTestDictionary.path());
     dictionary.close();
-    expectThrows(IllegalStateException.class, () -> new LinderaAnalyzer(dictionary));
+    expectThrows(IllegalStateException.class, () -> new LinderaJapaneseAnalyzer(dictionary));
   }
 
   public void testRandomStrings() throws IOException {
-    try (LinderaAnalyzer analyzer = analyzer()) {
+    try (LinderaJapaneseAnalyzer analyzer = analyzer()) {
       checkRandomData(random(), analyzer, 200 * RANDOM_MULTIPLIER);
       checkRandomData(random(), analyzer, 3 * RANDOM_MULTIPLIER, 8192);
     }

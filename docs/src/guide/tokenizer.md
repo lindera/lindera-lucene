@@ -75,7 +75,7 @@ A `TokenizerBuilder` can add the character filters and the token filters of Lind
 dev.lindera.Tokenizer lindera =
     new TokenizerBuilder()
         .setDictionary("/path/to/lindera-ipadic")
-        .appendTokenFilter("japanese_stop_tags", "{\"tags\": [\"助詞,格助詞,一般\"]}")
+        .appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,格助詞,一般")))
         .build();
 ```
 
@@ -89,7 +89,7 @@ The positions that the token filters give become the position increments and the
 
 At the end of a text, the tokenizer does not know of the tokens that a filter inside it removed, so they leave no gap before the next value of the field. A [`LinderaTokenFilter`](filters.md) after the tokenizer leaves it.
 
-`new TokenizerBuilder()` also adds the filters of the configuration file that the environment variable `LINDERA_CONFIG_FILE` names. An index and its searches need the same filters, so where the variable may be set, start with `TokenizerBuilder.fromConfig(Map.of())`, which does not read it. The factories and [`LinderaAnalyzer`](analyzer.md) do not read it either.
+`new TokenizerBuilder()` also adds the filters of the configuration file that the environment variable `LINDERA_CONFIG_FILE` names. An index and its searches need the same filters, so where the variable may be set, start with `TokenizerBuilder.fromConfig(Map.of())`, which does not read it. The factories and [`LinderaJapaneseAnalyzer`](analyzer.md) do not read it either.
 
 The [documentation of Lindera](https://lindera.github.io/lindera/) describes the filters and their arguments.
 
