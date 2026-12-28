@@ -148,7 +148,7 @@ public final class LinderaTokenFilter extends TokenFilter {
     } catch (LinderaException e) {
       throw new IOException("Lindera failed to filter the tokens", e);
     }
-    removedAtEnd = Math.max(0, endPosition(read) - endPosition(filtered));
+    removedAtEnd = removedAtEnd(read, filtered);
     return filtered;
   }
 
@@ -182,13 +182,28 @@ public final class LinderaTokenFilter extends TokenFilter {
         .build();
   }
 
-  /** The position after the last one that the tokens cover. */
-  private static int endPosition(List<Token> tokens) {
-    int end = 0;
-    for (Token token : tokens) {
-      end = Math.max(end, token.position() + token.positionLength());
+  /**
+   * The number of positions after the last filtered token where a token was removed. It is counted
+   * between the positions where the tokens start, as the filters of Lucene do: a token that spans a
+   * removed one does not hide it. A token that the filter joined with those after it is not a
+   * removed one, so the positions that the joined token took over do not count.
+   */
+  private static int removedAtEnd(List<Token> read, List<Token> filtered) {
+    int lastPosition = read.get(read.size() - 1).position();
+    if (filtered.isEmpty()) {
+      return lastPosition + 1;
     }
-    return end;
+    Token last = filtered.get(filtered.size() - 1);
+    int removed = lastPosition - last.position();
+    boolean joined =
+        read.stream()
+            .noneMatch(token ->
+                token.position() == last.position()
+                    && token.positionLength() >= last.positionLength());
+    if (joined) {
+      removed -= last.positionLength() - 1;
+    }
+    return Math.max(0, removed);
   }
 
   /** Adds the positions of the tokens that the filter removed at the end of the input. */

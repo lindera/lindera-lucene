@@ -24,9 +24,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 import org.apache.lucene.analysis.Analyzer;
+import org.apache.lucene.analysis.CharArraySet;
 import org.apache.lucene.analysis.LowerCaseFilter;
+import org.apache.lucene.analysis.StopFilter;
 import org.apache.lucene.analysis.TokenFilter;
 import org.apache.lucene.analysis.TokenStream;
 import org.apache.lucene.analysis.Tokenizer;
@@ -244,6 +247,65 @@ public class TestLinderaTokenFilter extends BaseTokenStreamTestCase {
             null,
             true,
             null);
+      }
+    }
+  }
+
+  /** The terms of a stream with their positions, and the positions after the last one. */
+  private static List<String> positions(Analyzer analyzer, String text) throws IOException {
+    List<String> lines = new ArrayList<>();
+    try (TokenStream stream = analyzer.tokenStream("field", text)) {
+      CharTermAttribute term = stream.getAttribute(CharTermAttribute.class);
+      PositionIncrementAttribute increment = stream.getAttribute(PositionIncrementAttribute.class);
+      PositionLengthAttribute length = stream.getAttribute(PositionLengthAttribute.class);
+      stream.reset();
+      while (stream.incrementToken()) {
+        lines.add(
+            term + " +" + increment.getPositionIncrement() + " x" + length.getPositionLength());
+      }
+      stream.end();
+      lines.add("end +" + increment.getPositionIncrement());
+    }
+    return lines;
+  }
+
+  /**
+   * A filter that removes tokens leaves the gaps that the one of Lucene leaves, also at the end,
+   * and also where a token that it keeps spans the ones that it removes.
+   */
+  public void testSameGapsAsStopFilter() throws IOException {
+    record Stop(Case before, List<String> words, String end) {}
+    Case parts = new Case("korean_decompound", "{\"mode\": \"mixed\"}", "서울특별시에서");
+    Case joined = new Case(JAPANESE.get(1).kind, JAPANESE.get(1).args, "10月18日。");
+    for (Stop stop :
+        List.of(
+            new Stop(parts, List.of("에서"), "end +1"),
+            new Stop(parts, List.of("시", "에서"), "end +2"),
+            new Stop(parts, List.of("서울", "특별", "시", "에서"), "end +3"),
+            new Stop(parts, List.of("서울특별시", "서울", "특별", "시", "에서"), "end +4"),
+            new Stop(parts, List.of("서울특별시", "특별"), "end +0"),
+            new Stop(joined, List.of("。"), "end +2"),
+            new Stop(joined, List.of("18日", "。"), "end +3"))) {
+      boolean isKorean = stop.before == parts;
+      dev.lindera.Tokenizer lindera = isKorean ? korean : japanese;
+      Dictionary dictionary = isKorean ? koDic : ipadic;
+      CharArraySet words = new CharArraySet(stop.words, false);
+      try (dev.lindera.TokenFilter before = filter(stop.before);
+          dev.lindera.TokenFilter filter =
+              dev.lindera.TokenFilter.create("stop_words", Map.of("words", stop.words));
+          Analyzer lucene =
+              analyzer(
+                  lindera,
+                  dictionary,
+                  s -> new StopFilter(new LinderaTokenFilter(s, before), words));
+          Analyzer actual =
+              analyzer(
+                  lindera,
+                  dictionary,
+                  s -> new LinderaTokenFilter(new LinderaTokenFilter(s, before), filter))) {
+        List<String> expected = positions(lucene, stop.before.text);
+        assertEquals(stop.toString(), stop.end, expected.get(expected.size() - 1));
+        assertEquals(stop.toString(), expected, positions(actual, stop.before.text));
       }
     }
   }
