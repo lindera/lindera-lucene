@@ -14,14 +14,6 @@ With Maven:
 
 It brings `dev.lindera:lindera` 7.5.0, with its native libraries, and `lucene-core` and `lucene-analysis-common` 10.6.1.
 
-7.5.0 is the first version for Maven Central. Until [Maven Central](https://central.sonatype.com/artifact/dev.lindera/lindera-lucene) has it, install it into the local Maven repository from the source:
-
-```shell
-git clone https://github.com/lindera/lindera-lucene.git
-cd lindera-lucene
-./mvnw install -DskipTests
-```
-
 ## A dictionary
 
 The native libraries embed no dictionary: the tokenizer loads a built dictionary from a directory. The [releases of Lindera](https://github.com/lindera/lindera/releases) have built dictionaries. For IPADIC, a dictionary of Japanese:

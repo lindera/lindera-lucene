@@ -29,8 +29,6 @@ lindera-lucene needs Java 21 or later and Lucene 10. Add the dependency:
 </dependency>
 ```
 
-7.5.0 is the first version for Maven Central. Until [Maven Central](https://central.sonatype.com/artifact/dev.lindera/lindera-lucene) has it, install it from the source with `./mvnw install -DskipTests`.
-
 Get a built dictionary from the [releases of Lindera](https://github.com/lindera/lindera/releases), IPADIC here:
 
 ```shell
