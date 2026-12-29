@@ -65,15 +65,17 @@ Analyzer analyzer =
     };
 ```
 
+A [`LinderaTokenFilter`](filters.md) after the tokenizer needs the dictionary too. For it, give the `Dictionary` that the Lindera tokenizer was made with: `new LinderaTokenizer(lindera, dictionary)`.
+
 ### Filters of Lindera
 
-A `TokenizerBuilder` can add the character filters and the token filters of Lindera, which then run inside the tokenizer. This one removes the case particles:
+A `TokenizerBuilder` can add the character filters and the token filters of Lindera, which then run inside the tokenizer. For many filters, this is faster than [one component of Lucene for each](filters.md#many-filters). This one removes the case particles:
 
 ```java
 dev.lindera.Tokenizer lindera =
     new TokenizerBuilder()
         .setDictionary("/path/to/lindera-ipadic")
-        .appendTokenFilter("japanese_stop_tags", "{\"tags\": [\"助詞,格助詞,一般\"]}")
+        .appendTokenFilter("japanese_stop_tags", Map.of("tags", List.of("助詞,格助詞,一般")))
         .build();
 ```
 
@@ -85,6 +87,10 @@ The positions that the token filters give become the position increments and the
 | 都 | 2-3 | 1 |
 | 住む | 4-6 | 2 |
 
+At the end of a text, the tokenizer does not know of the tokens that a filter inside it removed, so they leave no gap before the next value of the field. A [`LinderaTokenFilter`](filters.md) after the tokenizer leaves it.
+
+`new TokenizerBuilder()` also adds the filters of the configuration file that the environment variable `LINDERA_CONFIG_FILE` names. An index and its searches need the same filters, so where the variable may be set, start with `TokenizerBuilder.fromConfig(Map.of())`, which does not read it. The factories and [`LinderaJapaneseAnalyzer`](analyzer.md) do not read it either.
+
 The [documentation of Lindera](https://lindera.github.io/lindera/) describes the filters and their arguments.
 
 ## The attributes of a term
@@ -94,7 +100,7 @@ The [documentation of Lindera](https://lindera.github.io/lindera/) describes the
 | `CharTermAttribute` | The surface of the token |
 | `OffsetAttribute` | The place of the token in the original text, before the character filters of Lucene, in UTF-16 code units |
 | `PositionIncrementAttribute`, `PositionLengthAttribute` | From the positions that Lindera gives |
-| `LinderaTokenAttribute` | The details of the word in the dictionary, its ID, and whether the dictionary lacks it |
+| `LinderaTokenAttribute` | The details of the word in the dictionary, its ID, and whether the dictionary lacks it; and the dictionary, when the tokenizer was made with it |
 
 For IPADIC, the details are the part of speech in four levels, the type and the form of the conjugation, the base form, the reading, and the pronunciation:
 

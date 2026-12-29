@@ -11,17 +11,19 @@
  */
 package dev.lindera.lucene.analysis.tokenattributes;
 
+import dev.lindera.Dictionary;
 import dev.lindera.Token;
 import java.util.List;
 import org.apache.lucene.util.AttributeImpl;
 import org.apache.lucene.util.AttributeReflector;
 
 /**
- * The implementation of {@link LinderaTokenAttribute}, which keeps the Lindera token. A Lindera
- * token is a value that threads may read at the same time, so copies of the attribute share it.
+ * The implementation of {@link LinderaTokenAttribute}, which keeps the Lindera token and the
+ * dictionary. Threads may use both at the same time, so copies of the attribute share them.
  */
 public class LinderaTokenAttributeImpl extends AttributeImpl implements LinderaTokenAttribute {
   private Token token;
+  private Dictionary dictionary;
 
   /** Makes an attribute with no token. */
   public LinderaTokenAttributeImpl() {}
@@ -34,6 +36,16 @@ public class LinderaTokenAttributeImpl extends AttributeImpl implements LinderaT
   @Override
   public void setToken(Token token) {
     this.token = token;
+  }
+
+  @Override
+  public Dictionary getDictionary() {
+    return dictionary;
+  }
+
+  @Override
+  public void setDictionary(Dictionary dictionary) {
+    this.dictionary = dictionary;
   }
 
   @Override
@@ -54,11 +66,14 @@ public class LinderaTokenAttributeImpl extends AttributeImpl implements LinderaT
   @Override
   public void clear() {
     token = null;
+    dictionary = null;
   }
 
   @Override
   public void copyTo(AttributeImpl target) {
-    ((LinderaTokenAttribute) target).setToken(token);
+    LinderaTokenAttribute other = (LinderaTokenAttribute) target;
+    other.setToken(token);
+    other.setDictionary(dictionary);
   }
 
   @Override

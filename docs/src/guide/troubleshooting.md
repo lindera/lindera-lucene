@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The factory loads the dictionaries when it is made, so a wrong argument is an `IllegalArgumentException` from `CustomAnalyzer.Builder.withTokenizer`, and not an error of the first document. Its cause has the message of Lindera.
+The factories load the dictionaries and make the filters when they are made, so a wrong argument is an `IllegalArgumentException` from `withTokenizer`, `addCharFilter` or `addTokenFilter` of `CustomAnalyzer.Builder`, and not an error of the first document. Its cause has the message of Lindera.
 
 ## Cannot load the dictionary
 
@@ -40,11 +40,43 @@ dev.lindera.LinderaException: LinderaError(kind=Mode, source=Invalid mode: searc
 
 The arguments are not those of the `JapaneseTokenizerFactory` of Lucene. See [With a factory](tokenizer.md#with-a-factory).
 
+## Cannot make the filter
+
+```text
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stemmer
+dev.lindera.LinderaException: LinderaError(kind=Deserialize, source=unsupported token filter: japanese_stemmer)
+```
+
+Lindera has no token filter of the name `kind`. A character filter goes into `addCharFilter`, and a token filter into `addTokenFilter`. See [Filters](filters.md#with-a-factory).
+
+```text
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stop_tags
+dev.lindera.LinderaException: args is not valid JSON: expected value at line 1 column 1
+```
+
+The argument `args` is a JSON object, such as `{"tags": ["助詞"]}`.
+
+## A warning about an argument of a filter
+
+```text
+Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
+```
+
+Lindera prints this on standard error, once in a process. There is an exception too only if the filter needs the argument. `args` has a key that the filter does not know, or a value of the wrong type, and the filter works without it. Correct or remove what the line names. See [Mistakes in a Configuration](https://lindera.github.io/lindera/lindera-analysis/configuration.html#mistakes-in-a-configuration) of Lindera.
+
+## The tokens have no Lindera dictionary
+
+```text
+java.lang.IllegalStateException: The tokens have no Lindera dictionary: LinderaTokenFilter comes after a LinderaTokenizer that was made with its dictionary
+```
+
+This comes with the first text, and not when the analyzer is made. Before the filter there is another tokenizer than `LinderaTokenizer`, or a `LinderaTokenizer` made without its dictionary: give it as in [With a filter of lindera-java](filters.md#with-a-filter-of-lindera-java).
+
 ## A restricted method in java.lang.System has been called
 
 ```text
 WARNING: A restricted method in java.lang.System has been called
-WARNING: java.lang.System::load has been called by dev.lindera.NativeLibrary in an unnamed module (file:/home/me/.m2/repository/dev/lindera/lindera/7.4.3/lindera-7.4.3.jar)
+WARNING: java.lang.System::load has been called by dev.lindera.NativeLibrary in an unnamed module (file:/home/me/.m2/repository/dev/lindera/lindera/7.5.0/lindera-7.5.0.jar)
 WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
 WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 ```

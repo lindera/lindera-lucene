@@ -1,28 +1,32 @@
 # Release
 
-A version of lindera-lucene has the number of the version of Lindera that it depends on: lindera-lucene 7.4.3 depends on `dev.lindera:lindera` 7.4.3. A release of Lindera is followed by one here.
+A version of lindera-lucene has the number of the version of Lindera that it depends on: lindera-lucene 7.5.0 depends on `dev.lindera:lindera` 7.5.0. A release of Lindera is followed by one here.
 
 ## The places of the version
 
 | File | What has the version |
 | --- | --- |
-| `pom.xml` | `version` of the project, the property `lindera.version`, and the property `lindera.test.dictionary.sha256`, the SHA-256 of `lindera-ipadic-<version>.zip` |
+| `pom.xml` | `version` of the project, the property `lindera.version`, and the properties `lindera.test.ipadic.sha256`, `lindera.test.ko-dic.sha256` and `lindera.test.cc-cedict.sha256`, the SHA-256 of `lindera-<dictionary>-<version>.zip` |
 | `docs/src/README.md`, `docs/ja/src/README.md` | The version of Lindera |
 | `docs/src/guide/installation.md`, `docs/ja/src/guide/installation.md` | The dependency, and the archive of the dictionary |
 | `docs/src/guide/troubleshooting.md`, `docs/ja/src/guide/troubleshooting.md` | The path of the jar in the warning |
-| `docs/src/development/testing.md`, `docs/ja/src/development/testing.md` | The archive of the dictionary |
+| `docs/src/development/testing.md`, `docs/ja/src/development/testing.md` | The archives of the dictionaries |
 | This page, and that of the other language | The examples |
 | `README.md` | The dependency, and the archive of the dictionary |
 
-`git grep -nF 7.4.3`, with the version before, finds these places. GitHub gives the SHA-256 of the archive:
+`git grep -nF 7.5.0`, with the version before, finds these places. GitHub gives the SHA-256 of the archives:
 
 ```shell
-gh api repos/lindera/lindera/releases/tags/v7.4.3 \
-  --jq '.assets[] | select(.name == "lindera-ipadic-7.4.3.zip") | .digest'
+gh api repos/lindera/lindera/releases/tags/v7.5.0 \
+  --jq '.assets[] | select(.name | IN("lindera-ipadic-7.5.0.zip", "lindera-ko-dic-7.5.0.zip",
+      "lindera-cc-cedict-7.5.0.zip"))
+    | .name + " " + .digest'
 ```
 
 ```text
-sha256:645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30
+lindera-cc-cedict-7.5.0.zip sha256:3831ac82f23a52c54f0eaa1d3390d4ced8bd1f99f0ae6371de209c3ca1db15db
+lindera-ipadic-7.5.0.zip sha256:23bd946f916af2e0a3e92452d34c7c926cdfa6c27b8f6385f81ff2e7c70513b5
+lindera-ko-dic-7.5.0.zip sha256:29e97e6f1463d85f276accaf05459bc4ec695a00551a0db7fe91719d15a68f14
 ```
 
 ## Make a release

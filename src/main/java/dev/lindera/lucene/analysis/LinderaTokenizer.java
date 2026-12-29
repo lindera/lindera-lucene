@@ -11,6 +11,7 @@
  */
 package dev.lindera.lucene.analysis;
 
+import dev.lindera.Dictionary;
 import dev.lindera.LinderaException;
 import dev.lindera.Token;
 import dev.lindera.lucene.analysis.tokenattributes.LinderaTokenAttribute;
@@ -39,6 +40,10 @@ import org.apache.lucene.util.AttributeFactory;
  * position length to its place among the morphemes, and {@link LinderaTokenAttribute} to the
  * Lindera token, which holds its details from the dictionary.
  *
+ * <p>A {@link LinderaTokenFilter} after the tokenizer needs the dictionary of the tokens: give it
+ * to the constructor. The caller keeps the dictionary too, and closes it when no tokenizer uses it
+ * anymore.
+ *
  * <p>Lindera tokenizes a whole text at once, so {@link #reset()} reads the whole input into memory
  * before the first token. A lone surrogate of the input, which has no UTF-8, is tokenized as the
  * replacement character U+FFFD; the offsets stay those of the input.
@@ -57,6 +62,10 @@ public final class LinderaTokenizer extends Tokenizer {
   private final LinderaTokenAttribute linderaAtt = addAttribute(LinderaTokenAttribute.class);
 
   private final dev.lindera.Tokenizer tokenizer;
+
+  /** The dictionary of the tokens, for the token filters; null when it was not given. */
+  private final Dictionary dictionary;
+
   private final char[] readBuffer = new char[READ_BUFFER_SIZE];
   private final StringBuilder text = new StringBuilder();
 
@@ -70,7 +79,8 @@ public final class LinderaTokenizer extends Tokenizer {
   private int lastPosition;
 
   /**
-   * Makes a tokenizer with the default attribute factory.
+   * Makes a tokenizer with the default attribute factory, for a chain with no {@link
+   * LinderaTokenFilter}.
    *
    * @param tokenizer the Lindera tokenizer, which the caller keeps and closes
    */
@@ -79,7 +89,7 @@ public final class LinderaTokenizer extends Tokenizer {
   }
 
   /**
-   * Makes a tokenizer with an attribute factory.
+   * Makes a tokenizer with an attribute factory, for a chain with no {@link LinderaTokenFilter}.
    *
    * @param factory the attribute factory
    * @param tokenizer the Lindera tokenizer, which the caller keeps and closes
@@ -87,6 +97,35 @@ public final class LinderaTokenizer extends Tokenizer {
   public LinderaTokenizer(AttributeFactory factory, dev.lindera.Tokenizer tokenizer) {
     super(factory);
     this.tokenizer = Objects.requireNonNull(tokenizer, "tokenizer");
+    this.dictionary = null;
+  }
+
+  /**
+   * Makes a tokenizer with the default attribute factory, whose tokens a {@link LinderaTokenFilter}
+   * can filter.
+   *
+   * @param tokenizer the Lindera tokenizer, which the caller keeps and closes
+   * @param dictionary the dictionary the Lindera tokenizer was made with, which the caller keeps
+   *     and closes
+   */
+  public LinderaTokenizer(dev.lindera.Tokenizer tokenizer, Dictionary dictionary) {
+    this(DEFAULT_TOKEN_ATTRIBUTE_FACTORY, tokenizer, dictionary);
+  }
+
+  /**
+   * Makes a tokenizer with an attribute factory, whose tokens a {@link LinderaTokenFilter} can
+   * filter.
+   *
+   * @param factory the attribute factory
+   * @param tokenizer the Lindera tokenizer, which the caller keeps and closes
+   * @param dictionary the dictionary the Lindera tokenizer was made with, which the caller keeps
+   *     and closes
+   */
+  public LinderaTokenizer(
+      AttributeFactory factory, dev.lindera.Tokenizer tokenizer, Dictionary dictionary) {
+    super(factory);
+    this.tokenizer = Objects.requireNonNull(tokenizer, "tokenizer");
+    this.dictionary = Objects.requireNonNull(dictionary, "dictionary");
   }
 
   @Override
@@ -119,6 +158,7 @@ public final class LinderaTokenizer extends Tokenizer {
     posIncAtt.setPositionIncrement(token.position() - lastPosition);
     posLenAtt.setPositionLength(token.positionLength());
     linderaAtt.setToken(token);
+    linderaAtt.setDictionary(dictionary);
     lastPosition = token.position();
     return true;
   }

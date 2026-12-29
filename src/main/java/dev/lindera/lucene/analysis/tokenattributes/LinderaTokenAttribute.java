@@ -11,16 +11,19 @@
  */
 package dev.lindera.lucene.analysis.tokenattributes;
 
+import dev.lindera.Dictionary;
 import dev.lindera.Token;
 import java.util.List;
 import org.apache.lucene.util.Attribute;
 
 /**
  * The Lindera token behind the current term: its details from the dictionary (such as the part of
- * speech and the reading), the ID of its word, and whether the word is unknown.
+ * speech and the reading), the ID of its word, and whether the word is unknown; and the dictionary
+ * it is from.
  *
- * <p>{@link dev.lindera.lucene.analysis.LinderaTokenizer} sets it for each token. A token filter
- * that rewrites the term leaves it as the tokenizer set it.
+ * <p>{@link dev.lindera.lucene.analysis.LinderaTokenizer} sets it for each token, and {@link
+ * dev.lindera.lucene.analysis.LinderaTokenFilter} sets it to the token that its filter gives. A
+ * token filter of Lucene that rewrites the term leaves it as it is.
  */
 public interface LinderaTokenAttribute extends Attribute {
 
@@ -38,6 +41,22 @@ public interface LinderaTokenAttribute extends Attribute {
    * @param token the token, or {@code null} for none
    */
   void setToken(Token token);
+
+  /**
+   * The dictionary the token is from, which {@link dev.lindera.lucene.analysis.LinderaTokenFilter}
+   * hands to its filter.
+   *
+   * @return the dictionary, which its owner closes, or {@code null} when there is no token, or the
+   *     tokenizer was made without the dictionary
+   */
+  Dictionary getDictionary();
+
+  /**
+   * Sets the dictionary the token is from.
+   *
+   * @param dictionary the dictionary, or {@code null} for none
+   */
+  void setDictionary(Dictionary dictionary);
 
   /**
    * The details of the word from the dictionary, in the order of the schema of the dictionary: for

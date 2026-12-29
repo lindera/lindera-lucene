@@ -1,12 +1,12 @@
 # リリース
 
-lindera-lucene の版の番号は、依存する Lindera の版の番号と同じです。lindera-lucene 7.4.3 は `dev.lindera:lindera` 7.4.3 に依存します。Lindera がリリースされたら、ここでもリリースします。
+lindera-lucene の版の番号は、依存する Lindera の版の番号と同じです。lindera-lucene 7.5.0 は `dev.lindera:lindera` 7.5.0 に依存します。Lindera がリリースされたら、ここでもリリースします。
 
 ## 版を書く場所
 
 | ファイル | 版を持つもの |
 | --- | --- |
-| `pom.xml` | プロジェクトの `version`、プロパティ `lindera.version`、`lindera-ipadic-<版>.zip` の SHA-256 であるプロパティ `lindera.test.dictionary.sha256` |
+| `pom.xml` | プロジェクトの `version`、プロパティ `lindera.version`、`lindera-<辞書>-<版>.zip` の SHA-256 であるプロパティ `lindera.test.ipadic.sha256`、`lindera.test.ko-dic.sha256`、`lindera.test.cc-cedict.sha256` |
 | `docs/src/README.md`、`docs/ja/src/README.md` | Lindera の版 |
 | `docs/src/guide/installation.md`、`docs/ja/src/guide/installation.md` | 依存と、辞書の配布物 |
 | `docs/src/guide/troubleshooting.md`、`docs/ja/src/guide/troubleshooting.md` | 警告に出る jar のパス |
@@ -14,15 +14,19 @@ lindera-lucene の版の番号は、依存する Lindera の版の番号と同�
 | このページと、もう一方の言語の同じページ | 例 |
 | `README.md` | 依存と、辞書の配布物 |
 
-前の版の番号で `git grep -nF 7.4.3` を流すと、これらの場所が見つかります。配布物の SHA-256 は GitHub から取れます。
+前の版の番号で `git grep -nF 7.5.0` を流すと、これらの場所が見つかります。配布物の SHA-256 は GitHub から取れます。
 
 ```shell
-gh api repos/lindera/lindera/releases/tags/v7.4.3 \
-  --jq '.assets[] | select(.name == "lindera-ipadic-7.4.3.zip") | .digest'
+gh api repos/lindera/lindera/releases/tags/v7.5.0 \
+  --jq '.assets[] | select(.name | IN("lindera-ipadic-7.5.0.zip", "lindera-ko-dic-7.5.0.zip",
+      "lindera-cc-cedict-7.5.0.zip"))
+    | .name + " " + .digest'
 ```
 
 ```text
-sha256:645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30
+lindera-cc-cedict-7.5.0.zip sha256:3831ac82f23a52c54f0eaa1d3390d4ced8bd1f99f0ae6371de209c3ca1db15db
+lindera-ipadic-7.5.0.zip sha256:23bd946f916af2e0a3e92452d34c7c926cdfa6c27b8f6385f81ff2e7c70513b5
+lindera-ko-dic-7.5.0.zip sha256:29e97e6f1463d85f276accaf05459bc4ec695a00551a0db7fe91719d15a68f14
 ```
 
 ## リリースの手順

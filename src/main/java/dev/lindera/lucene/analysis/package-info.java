@@ -14,7 +14,11 @@
  * Lucene analysis components backed by Lindera, a morphological analysis engine for CJK text.
  *
  * <p>{@link dev.lindera.lucene.analysis.LinderaTokenizer} segments a text into the morphemes of a
- * Lindera dictionary; {@link dev.lindera.lucene.analysis.LinderaTokenizerFactory} makes it under
- * the SPI name {@code lindera}.
+ * Lindera dictionary. {@link dev.lindera.lucene.analysis.LinderaCharFilter} and {@link
+ * dev.lindera.lucene.analysis.LinderaTokenFilter} run any character filter and any token filter of
+ * Lindera before and after it. Each has a factory with the SPI name {@code lindera}.
+ *
+ * <p>{@link dev.lindera.lucene.analysis.LinderaJapaneseAnalyzer} is an analyzer for searching
+ * Japanese text.
  */
 package dev.lindera.lucene.analysis;

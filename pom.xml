@@ -7,7 +7,7 @@
   <groupId>dev.lindera</groupId>
   <artifactId>lindera-lucene</artifactId>
   <!-- The version of the Lindera that it depends on (lindera.version). -->
-  <version>7.4.3</version>
+  <version>7.5.0</version>
   <packaging>jar</packaging>
 
   <name>Lindera for Lucene</name>
@@ -34,14 +34,16 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>21</maven.compiler.release>
-    <lindera.version>7.4.3</lindera.version>
+    <lindera.version>7.5.0</lindera.version>
     <lucene.version>10.6.1</lucene.version>
-    <!-- The prebuilt dictionary the tests load, from the GitHub Releases of
-         Lindera. The digest is the one GitHub records for the asset. -->
-    <lindera.test.dictionary.name>lindera-ipadic</lindera.test.dictionary.name>
-    <lindera.test.dictionary.url>https://github.com/lindera/lindera/releases/download/v${lindera.version}/${lindera.test.dictionary.name}-${lindera.version}.zip</lindera.test.dictionary.url>
-    <lindera.test.dictionary.sha256>645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30</lindera.test.dictionary.sha256>
+    <!-- The prebuilt dictionaries the tests load, from the GitHub Releases of
+         Lindera. The digests are those GitHub records for the assets. -->
+    <lindera.test.dictionary.version>${lindera.version}</lindera.test.dictionary.version>
+    <lindera.test.dictionary.url>https://github.com/lindera/lindera/releases/download/v${lindera.test.dictionary.version}</lindera.test.dictionary.url>
     <lindera.test.dictionary.dir>${project.build.directory}/dictionaries</lindera.test.dictionary.dir>
+    <lindera.test.ipadic.sha256>23bd946f916af2e0a3e92452d34c7c926cdfa6c27b8f6385f81ff2e7c70513b5</lindera.test.ipadic.sha256>
+    <lindera.test.ko-dic.sha256>29e97e6f1463d85f276accaf05459bc4ec695a00551a0db7fe91719d15a68f14</lindera.test.ko-dic.sha256>
+    <lindera.test.cc-cedict.sha256>3831ac82f23a52c54f0eaa1d3390d4ced8bd1f99f0ae6371de209c3ca1db15db</lindera.test.cc-cedict.sha256>
   </properties>
 
   <dependencies>
@@ -105,25 +107,49 @@
           </compilerArgs>
         </configuration>
       </plugin>
-      <!-- The dictionary of the tests: downloaded once into the cache of the
-           plugin (~/.m2/repository/.cache), checked against its digest, and
+      <!-- The dictionaries of the tests: downloaded once into the cache of the
+           plugin (~/.m2/repository/.cache), checked against their digests, and
            unpacked into target/dictionaries/<name>. -->
       <plugin>
         <groupId>com.googlecode.maven-download-plugin</groupId>
         <artifactId>download-maven-plugin</artifactId>
         <version>1.13.0</version>
+        <configuration>
+          <unpack>true</unpack>
+          <outputDirectory>${lindera.test.dictionary.dir}</outputDirectory>
+        </configuration>
         <executions>
           <execution>
-            <id>download-test-dictionary</id>
+            <id>download-ipadic</id>
             <phase>generate-test-resources</phase>
             <goals>
               <goal>wget</goal>
             </goals>
             <configuration>
-              <url>${lindera.test.dictionary.url}</url>
-              <sha256>${lindera.test.dictionary.sha256}</sha256>
-              <unpack>true</unpack>
-              <outputDirectory>${lindera.test.dictionary.dir}</outputDirectory>
+              <url>${lindera.test.dictionary.url}/lindera-ipadic-${lindera.test.dictionary.version}.zip</url>
+              <sha256>${lindera.test.ipadic.sha256}</sha256>
+            </configuration>
+          </execution>
+          <execution>
+            <id>download-ko-dic</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <url>${lindera.test.dictionary.url}/lindera-ko-dic-${lindera.test.dictionary.version}.zip</url>
+              <sha256>${lindera.test.ko-dic.sha256}</sha256>
+            </configuration>
+          </execution>
+          <execution>
+            <id>download-cc-cedict</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <url>${lindera.test.dictionary.url}/lindera-cc-cedict-${lindera.test.dictionary.version}.zip</url>
+              <sha256>${lindera.test.cc-cedict.sha256}</sha256>
             </configuration>
           </execution>
         </executions>
@@ -137,7 +163,7 @@
         <configuration>
           <argLine>--enable-native-access=ALL-UNNAMED</argLine>
           <systemPropertyVariables>
-            <lindera.test.dictionary>${lindera.test.dictionary.dir}/${lindera.test.dictionary.name}</lindera.test.dictionary>
+            <lindera.test.dictionaries>${lindera.test.dictionary.dir}</lindera.test.dictionaries>
           </systemPropertyVariables>
         </configuration>
       </plugin>

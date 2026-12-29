@@ -6,7 +6,7 @@
 ./mvnw verify
 ```
 
-最初の実行では、Lindera のリリースから IPADIC の辞書 `lindera-ipadic-7.4.3.zip` をダウンロードし、SHA-256 を `pom.xml` の値と照らして、ローカルの Maven リポジトリに残します。ビルドのたびに、それを `target/dictionaries/` に展開します。
+最初の実行では、Lindera のリリースから IPADIC（`lindera-ipadic-7.5.0.zip`）、ko-dic（`lindera-ko-dic-7.5.0.zip`）、CC-CEDICT（`lindera-cc-cedict-7.5.0.zip`）の 3 つの辞書をダウンロードし、SHA-256 を `pom.xml` の値と照らして、ローカルの Maven リポジトリに残します。ビルドのたびに、それらを `target/dictionaries/` に展開します。
 
 テストを 1 つだけ流すには、次のようにします。
 
@@ -20,6 +20,10 @@
 | --- | --- |
 | `TestLinderaTokenizer.java` | モードごと、Lucene の文字フィルターの後、Lindera のトークンフィルターの後の、語とその offset・position。属性。サロゲート。`BaseTokenStreamTestCase` の検査を使った、ランダムなテキスト |
 | `TestLinderaTokenizerFactory.java` | factory の引数とそのエラー、ユーザー辞書、SPI の名前と `CustomAnalyzer` からの利用 |
+| `TestLinderaCharFilter.java` | Lindera の文字フィルターごとの、テキストと offset。前や後に Lucene の文字フィルターがあるときも確かめます |
+| `TestLinderaTokenFilter.java` | トークナイザーの後に置いた各トークンフィルターの結果が、トークナイザーの中で動かした結果と同じこと。取り除いた、つないだ、分けた、重ねたトークンの position。前に Lucene のフィルターがあるとき。辞書がないときのエラー |
+| `TestLinderaCharFilterFactory.java`、`TestLinderaTokenFilterFactory.java` | factory の引数とそのエラー、SPI の名前と、日本語・韓国語・中国語の `CustomAnalyzer` からの利用 |
+| `TestLinderaJapaneseAnalyzer.java` | 既定の設定、設定ごと、環境変数が設定ファイルを指すときの語。`normalize` の語。`close` |
 
 Lucene のテストフレームワークを使います。実行のたびに、シード、ロケール、タイムゾーンがランダムに選ばれます。テストが失敗すると、`-Dtests.seed=<シード>` を含む Gradle のコマンドが出力されます。このオプションを `./mvnw verify` に付けると、同じシードで流し直せます。
 
@@ -27,7 +31,7 @@ Lucene のテストフレームワークを使います。実行のたびに、�
 
 | ワークフロー | 起動するとき | 流すもの |
 | --- | --- | --- |
-| `regression.yml` | pull request と、`main` への push のたび | Format は、整形と Javadoc の検査です。Test は、Linux・macOS・Windows の x86_64 と ARM64 で、Java 21 と 25 を使って `./mvnw verify` を流します。Windows の ARM64 には Temurin の Java 25 がないので、Java 21 だけです。Linux の x86_64 と Java 25 のジョブは、[クイックスタート](../guide/quickstart.md)の例も動かします |
+| `regression.yml` | pull request と、`main` への push のたび | Format は、整形と Javadoc の検査です。Test は、Linux・macOS・Windows の x86_64 と ARM64 で、Java 21 と 25 を使って `./mvnw verify` を流します。Windows の ARM64 には Temurin の Java 25 がないので、Java 21 だけです。Linux の x86_64 と Java 25 のジョブは、[クイックスタート](../guide/quickstart.md)と[検索](../guide/search.md)の例も動かします |
 | `periodic.yml` | 毎週日曜 | 同じものと、Linux の x86_64 で最新の JDK を使ったテスト |
 | `release.yml` | タグ | 公開の前に、`regression.yml` と同じもの（[リリース](release.md)を参照） |
 | `deploy-docs.yml` | ドキュメントの変更 | 本のビルド（[ドキュメント](documentation.md)を参照） |

@@ -16,11 +16,19 @@ What Lindera can do for all its bindings belongs in Lindera or in lindera-java. 
 | --- | --- |
 | `LinderaTokenizer.java` | The `Tokenizer`. `reset()` reads the input and tokenizes all of it in one call of lindera-java; `incrementToken()` copies one token to the attributes |
 | `LinderaTokenizerFactory.java` | The `TokenizerFactory`. It reads the arguments, loads the dictionaries, and keeps one Lindera tokenizer for all that it creates |
-| `tokenattributes/LinderaTokenAttribute.java`, `LinderaTokenAttributeImpl.java` | The attribute with the token of Lindera |
-| `META-INF/services/org.apache.lucene.analysis.TokenizerFactory` | The entry of the factory for the SPI |
+| `LinderaCharFilter.java` | The `CharFilter`. The first `read()` reads the input and filters all of it in one call; `correct()` maps an offset back |
+| `LinderaTokenFilter.java` | The `TokenFilter`. The first `incrementToken()` reads all the tokens of its input, makes Lindera tokens of the attributes, and filters them in one call |
+| `LinderaCharFilterFactory.java`, `LinderaTokenFilterFactory.java` | The factories of the filters. Each keeps one Lindera filter for all that it creates |
+| `LinderaJapaneseAnalyzer.java` | The `Analyzer` for Japanese. Its Lindera filters are in the pipeline of one Lindera tokenizer, for one call of the native library for a text. It removes the stop tags in Java, as the pipeline does not tell how many tokens it removed at the end of a text |
+| `tokenattributes/LinderaTokenAttribute.java`, `LinderaTokenAttributeImpl.java` | The attribute with the token of Lindera, and with the dictionary, which `LinderaTokenFilter` needs |
+| `META-INF/services/org.apache.lucene.analysis.*Factory` | The entries of the factories for the SPI |
 
 They are in the package `dev.lindera.lucene.analysis`, under `src/main/`.
 
 ## Native memory
 
-The dictionaries and the Lindera tokenizer are in native memory. `LinderaTokenizer` never closes the Lindera tokenizer that it was given. A factory of Lucene has no `close`, so that of `LinderaTokenizerFactory` is freed by lindera-java, after the garbage collector finds that nothing refers to it.
+The dictionaries and the Lindera tokenizer are in native memory. `LinderaTokenizer` never closes the Lindera tokenizer that it was given. It is the same for the two filters. A factory of Lucene has no `close`, so what the factories hold is freed by lindera-java, after the garbage collector finds that nothing refers to it. `LinderaJapaneseAnalyzer` has a `close`, which frees its Lindera tokenizer.
+
+## The lower case
+
+The terms of an index and those of `Analyzer.normalize` must be the same. `normalize` cannot run a token filter of Lindera, which needs a dictionary, so `LinderaJapaneseAnalyzer` uses the `LowerCaseFilter` of Lucene for both. The two do not agree on every character: Lindera makes `İ` two characters, and Lucene `i`.
