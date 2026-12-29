@@ -14,14 +14,6 @@ Maven では次のように書きます。
 
 ネイティブライブラリを含む `dev.lindera:lindera` 7.5.0 と、`lucene-core`・`lucene-analysis-common` 10.6.1 も一緒に入ります。
 
-Maven Central に出す最初の版は 7.5.0 です。[Maven Central](https://central.sonatype.com/artifact/dev.lindera/lindera-lucene) に載るまでは、ソースからローカルの Maven リポジトリに入れます。
-
-```shell
-git clone https://github.com/lindera/lindera-lucene.git
-cd lindera-lucene
-./mvnw install -DskipTests
-```
-
 ## 辞書
 
 ネイティブライブラリは辞書を組み込んでいません。トークナイザーは、ビルド済みの辞書をディレクトリから読み込みます。ビルド済みの辞書は [Lindera のリリース](https://github.com/lindera/lindera/releases)にあります。日本語の辞書 IPADIC なら、次のとおりです。
