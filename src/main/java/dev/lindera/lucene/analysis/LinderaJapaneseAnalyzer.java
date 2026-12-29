@@ -13,25 +13,17 @@ package dev.lindera.lucene.analysis;
 
 import dev.lindera.CharacterFilter;
 import dev.lindera.Dictionary;
-import dev.lindera.Metadata;
 import dev.lindera.Mode;
-import dev.lindera.Schema;
 import dev.lindera.TokenizerBuilder;
 import dev.lindera.UserDictionary;
-import dev.lindera.lucene.analysis.tokenattributes.LinderaTokenAttribute;
-import java.io.Reader;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.apache.lucene.analysis.CharArraySet;
-import org.apache.lucene.analysis.FilteringTokenFilter;
 import org.apache.lucene.analysis.LowerCaseFilter;
 import org.apache.lucene.analysis.StopFilter;
-import org.apache.lucene.analysis.StopwordAnalyzerBase;
-import org.apache.lucene.analysis.TokenStream;
 
 /**
  * An analyzer for searching Japanese text with an IPADIC dictionary, comparable to the {@code
@@ -83,18 +75,9 @@ import org.apache.lucene.analysis.TokenStream;
  *         .build();
  * }</pre>
  */
-public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
+public final class LinderaJapaneseAnalyzer extends AbstractLinderaAnalyzer {
   /** The number of the levels of a part of speech. */
   private static final int TAG_LEVELS = 4;
-
-  /** The parts of speech to remove, each with all its levels. */
-  private final Set<String> stopTags;
-
-  /** The index of the first level of the part of speech in the details of a word. */
-  private final int tagIndex;
-
-  private final CharacterFilter normalizer;
-  private final dev.lindera.Tokenizer tokenizer;
 
   /**
    * Makes an analyzer that splits compound words, removes the {@linkplain #getDefaultStopTags()
@@ -130,32 +113,21 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
       Mode mode,
       Set<String> stopTags,
       CharArraySet stopWords) {
-    super(Objects.requireNonNull(stopWords, "stopWords"));
-    Objects.requireNonNull(dictionary, "dictionary");
-    Objects.requireNonNull(mode, "mode");
-    this.stopTags = new HashSet<>();
-    for (String tag : stopTags) {
-      this.stopTags.add(withAllLevels(tag));
-    }
-    this.tagIndex = tagIndex(dictionary);
-    this.normalizer =
-        CharacterFilter.create("unicode_normalize", Map.of("kind", LinderaDefaults.NORMALIZATION));
-    // An empty configuration, as new TokenizerBuilder() reads the one that the environment names.
-    try (TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of())) {
-      builder.setDictionary(dictionary).setMode(mode).appendCharacterFilter(normalizer);
-      if (userDictionary != null) {
-        builder.setUserDictionary(userDictionary);
-      }
-      this.tokenizer =
-          builder
-              .appendTokenFilter("japanese_base_form")
-              .appendTokenFilter(
-                  "japanese_katakana_stem", Map.of("min", LinderaDefaults.KATAKANA_STEM_MIN))
-              .build();
-    } catch (RuntimeException e) {
-      normalizer.close();
-      throw e;
-    }
+    super(
+        dictionary,
+        userDictionary,
+        mode,
+        StopTags.of(withAllLevels(stopTags), dictionary, "part_of_speech", TAG_LEVELS),
+        stopWords,
+        () ->
+            List.of(
+                CharacterFilter.create(
+                    "unicode_normalize", Map.of("kind", LinderaDefaults.NORMALIZATION))),
+        builder ->
+            builder
+                .appendTokenFilter("japanese_base_form")
+                .appendTokenFilter(
+                    "japanese_katakana_stem", Map.of("min", LinderaDefaults.KATAKANA_STEM_MIN)));
   }
 
   /**
@@ -169,28 +141,15 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
     return LinderaDefaults.JAPANESE_STOP_TAGS;
   }
 
-  @Override
-  protected TokenStreamComponents createComponents(String fieldName) {
-    LinderaTokenizer source = new LinderaTokenizer(tokenizer);
-    TokenStream result =
-        new LowerCaseFilter(new LinderaPunctuationFilter(new StopTagFilter(source)));
-    if (!stopwords.isEmpty()) {
-      result = new StopFilter(result, stopwords);
-    }
-    return new TokenStreamComponents(source, result);
+  /**
+   * The tags with the levels that they do not have as {@code *}, as the dictionaries write them.
+   */
+  private static Set<String> withAllLevels(Set<String> tags) {
+    return tags.stream()
+        .map(LinderaJapaneseAnalyzer::withAllLevels)
+        .collect(Collectors.toUnmodifiableSet());
   }
 
-  @Override
-  protected Reader initReaderForNormalization(String fieldName, Reader reader) {
-    return new LinderaCharFilter(reader, normalizer);
-  }
-
-  @Override
-  protected TokenStream normalize(String fieldName, TokenStream in) {
-    return new LowerCaseFilter(in);
-  }
-
-  /** A tag with the levels that it does not have as {@code *}, as the dictionaries write them. */
   private static String withAllLevels(String tag) {
     String[] levels = Arrays.copyOf(tag.split(",", -1), TAG_LEVELS);
     for (int i = 0; i < TAG_LEVELS; i++) {
@@ -199,42 +158,5 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
       }
     }
     return String.join(",", levels);
-  }
-
-  /** Where the part of speech is in the details of the words of a dictionary. */
-  private static int tagIndex(Dictionary dictionary) {
-    try (Metadata metadata = dictionary.metadata();
-        Schema schema = metadata.dictionarySchema()) {
-      return Math.max(0, schema.customFields().indexOf("part_of_speech"));
-    }
-  }
-
-  /**
-   * Removes the words of the stop tags. It does the work of {@code japanese_stop_tags}, which could
-   * run in the pipeline of Lindera, but could then not tell {@link #end()} how many tokens it
-   * removed at the end of the text.
-   */
-  private final class StopTagFilter extends FilteringTokenFilter {
-    private final LinderaTokenAttribute linderaAtt = addAttribute(LinderaTokenAttribute.class);
-
-    StopTagFilter(TokenStream input) {
-      super(input);
-    }
-
-    @Override
-    protected boolean accept() {
-      List<String> details = linderaAtt.getDetails();
-      int from = Math.min(tagIndex, details.size());
-      int to = Math.min(from + TAG_LEVELS, details.size());
-      return !stopTags.contains(String.join(",", details.subList(from, to)));
-    }
-  }
-
-  /** Closes the analyzer, and frees its native tokenizer. */
-  @Override
-  public void close() {
-    super.close();
-    tokenizer.close();
-    normalizer.close();
   }
 }

@@ -16,17 +16,16 @@
 //     java --enable-native-access=ALL-UNNAMED -cp <classpath> examples/SearchChinese.java \
 //         <dictionary> [<query>...]
 //
-// <dictionary> is the directory of a built CC-CEDICT dictionary of Lindera. Run it in the root of
-// the repository: it reads examples/stopwords_zh.txt.
+// <dictionary> is the directory of a built CC-CEDICT dictionary of Lindera.
 
 // ANCHOR: example
+import dev.lindera.Dictionary;
+import dev.lindera.lucene.analysis.LinderaChineseAnalyzer;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.analysis.TokenStream;
-import org.apache.lucene.analysis.custom.CustomAnalyzer;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
@@ -46,16 +45,10 @@ public final class SearchChinese {
   private static final List<String> TEXTS = List.of("我昨天在北京的图书馆看书。", "他喜欢喝咖啡。", "北京的冬天很冷！");
 
   // ANCHOR: analyzer
-  private static Analyzer analyzer(String path) throws IOException {
-    // The directory of the files that the arguments name.
-    return CustomAnalyzer.builder(Path.of("examples"))
-        .addCharFilter("linderaUnicodeNormalize")
-        .withTokenizer("lindera", "dictionary", path)
-        .addTokenFilter("linderaPunctuation")
-        // CC-CEDICT has no parts of speech, so a file lists the words to remove.
-        .addTokenFilter("stop", "words", "stopwords_zh.txt")
-        .addTokenFilter("lowercase")
-        .build();
+  private static Analyzer analyzer(String path) {
+    try (Dictionary dictionary = Dictionary.load(path)) {
+      return new LinderaChineseAnalyzer(dictionary);
+    }
   }
 
   // ANCHOR_END: analyzer

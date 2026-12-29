@@ -16,6 +16,7 @@ import dev.lindera.FilteredText;
 import dev.lindera.LinderaException;
 import java.io.IOException;
 import java.io.Reader;
+import java.util.List;
 import java.util.Objects;
 import org.apache.lucene.analysis.CharFilter;
 
@@ -67,6 +68,21 @@ public final class LinderaCharFilter extends CharFilter {
   public LinderaCharFilter(Reader input, CharacterFilter filter) {
     super(input);
     this.filter = Objects.requireNonNull(filter, "filter");
+  }
+
+  /**
+   * Makes a character filter for each Lindera filter, where each reads what the one before it made.
+   *
+   * @param input the text to filter
+   * @param filters the Lindera filters, at least one, which the caller keeps and closes
+   * @return the last character filter
+   */
+  static LinderaCharFilter chain(Reader input, List<CharacterFilter> filters) {
+    LinderaCharFilter last = new LinderaCharFilter(input, filters.get(0));
+    for (CharacterFilter filter : filters.subList(1, filters.size())) {
+      last = new LinderaCharFilter(last, filter);
+    }
+    return last;
   }
 
   @Override

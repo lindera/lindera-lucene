@@ -23,7 +23,9 @@
  * arguments. {@link dev.lindera.lucene.analysis.LinderaPunctuationFilter} removes the terms that
  * are only punctuation, for any language.
  *
- * <p>{@link dev.lindera.lucene.analysis.LinderaJapaneseAnalyzer} is an analyzer for searching
- * Japanese text.
+ * <p>{@link dev.lindera.lucene.analysis.LinderaJapaneseAnalyzer}, {@link
+ * dev.lindera.lucene.analysis.LinderaKoreanAnalyzer} and {@link
+ * dev.lindera.lucene.analysis.LinderaChineseAnalyzer} are analyzers for searching text in each
+ * language. They need only a dictionary.
  */
 package dev.lindera.lucene.analysis;
