@@ -1,6 +1,6 @@
 # Release
 
-A version of lindera-lucene has the number of the version of Lindera that it depends on: lindera-lucene 7.4.3 depends on `dev.lindera:lindera` 7.4.3. A release of Lindera is followed by one here.
+A version of lindera-lucene has the number of the version of Lindera that it depends on: lindera-lucene 7.5.0 depends on `dev.lindera:lindera` 7.5.0. A release of Lindera is followed by one here.
 
 ## The places of the version
 
@@ -14,19 +14,19 @@ A version of lindera-lucene has the number of the version of Lindera that it dep
 | This page, and that of the other language | The examples |
 | `README.md` | The dependency, and the archive of the dictionary |
 
-`git grep -nF 7.4.3`, with the version before, finds these places. GitHub gives the SHA-256 of the archives:
+`git grep -nF 7.5.0`, with the version before, finds these places. GitHub gives the SHA-256 of the archives:
 
 ```shell
-gh api repos/lindera/lindera/releases/tags/v7.4.3 \
-  --jq '.assets[] | select(.name | IN("lindera-ipadic-7.4.3.zip", "lindera-ko-dic-7.4.3.zip",
-      "lindera-cc-cedict-7.4.3.zip"))
+gh api repos/lindera/lindera/releases/tags/v7.5.0 \
+  --jq '.assets[] | select(.name | IN("lindera-ipadic-7.5.0.zip", "lindera-ko-dic-7.5.0.zip",
+      "lindera-cc-cedict-7.5.0.zip"))
     | .name + " " + .digest'
 ```
 
 ```text
-lindera-cc-cedict-7.4.3.zip sha256:c8457191b4857c7030e17bdfe75b2784b0942295776ef3249ff8dd622412e53c
-lindera-ipadic-7.4.3.zip sha256:645f711b3e5f17deae814ffe64acbdb333b730122e5c1782d61d9c20eeccbc30
-lindera-ko-dic-7.4.3.zip sha256:71233f174208aef0d93b0a509ce8470966fbc16ddf859bd3d9a2cd1d04035af8
+lindera-cc-cedict-7.5.0.zip sha256:3831ac82f23a52c54f0eaa1d3390d4ced8bd1f99f0ae6371de209c3ca1db15db
+lindera-ipadic-7.5.0.zip sha256:23bd946f916af2e0a3e92452d34c7c926cdfa6c27b8f6385f81ff2e7c70513b5
+lindera-ko-dic-7.5.0.zip sha256:29e97e6f1463d85f276accaf05459bc4ec695a00551a0db7fe91719d15a68f14
 ```
 
 ## Make a release

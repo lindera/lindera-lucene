@@ -6,7 +6,7 @@
 ./mvnw verify
 ```
 
-最初の実行では、Lindera のリリースから IPADIC（`lindera-ipadic-7.4.3.zip`）、ko-dic（`lindera-ko-dic-7.4.3.zip`）、CC-CEDICT（`lindera-cc-cedict-7.4.3.zip`）の 3 つの辞書をダウンロードし、SHA-256 を `pom.xml` の値と照らして、ローカルの Maven リポジトリに残します。ビルドのたびに、それらを `target/dictionaries/` に展開します。
+最初の実行では、Lindera のリリースから IPADIC（`lindera-ipadic-7.5.0.zip`）、ko-dic（`lindera-ko-dic-7.5.0.zip`）、CC-CEDICT（`lindera-cc-cedict-7.5.0.zip`）の 3 つの辞書をダウンロードし、SHA-256 を `pom.xml` の値と照らして、ローカルの Maven リポジトリに残します。ビルドのたびに、それらを `target/dictionaries/` に展開します。
 
 テストを 1 つだけ流すには、次のようにします。
 

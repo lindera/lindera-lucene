@@ -6,7 +6,7 @@
 ./mvnw verify
 ```
 
-The first run downloads three dictionaries from the releases of Lindera, IPADIC (`lindera-ipadic-7.4.3.zip`), ko-dic (`lindera-ko-dic-7.4.3.zip`) and CC-CEDICT (`lindera-cc-cedict-7.4.3.zip`), checks their SHA-256 against `pom.xml`, and keeps them in the local Maven repository. Each build unpacks them into `target/dictionaries/`.
+The first run downloads three dictionaries from the releases of Lindera, IPADIC (`lindera-ipadic-7.5.0.zip`), ko-dic (`lindera-ko-dic-7.5.0.zip`) and CC-CEDICT (`lindera-cc-cedict-7.5.0.zip`), checks their SHA-256 against `pom.xml`, and keeps them in the local Maven repository. Each build unpacks them into `target/dictionaries/`.
 
 A single test:
 

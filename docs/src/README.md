@@ -27,7 +27,7 @@ Analyzer analyzer =
 | --- | --- |
 | Java | 21 or later. CI tests 21 and 25, and the newest release every week |
 | Lucene | 10, built and tested with 10.6.1 |
-| Lindera | 7.4.3 |
+| Lindera | 7.5.0 |
 | Platforms | Linux (glibc), macOS, and Windows, each on x86_64 and ARM64: those for which the jar of lindera-java has a native library |
 
 ## Where to go

@@ -27,7 +27,7 @@ Analyzer analyzer =
 | --- | --- |
 | Java | 21 以降。CI は 21 と 25 を、毎週の実行では最新のリリースもテストします |
 | Lucene | 10。10.6.1 でビルドし、テストしています |
-| Lindera | 7.4.3 |
+| Lindera | 7.5.0 |
 | プラットフォーム | Linux（glibc）、macOS、Windows の、それぞれ x86_64 と ARM64。lindera-java の jar がネイティブライブラリを持つものです |
 
 ## 読むページ

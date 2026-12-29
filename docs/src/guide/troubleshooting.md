@@ -56,6 +56,14 @@ dev.lindera.LinderaException: args is not valid JSON: expected value at line 1 c
 
 The argument `args` is a JSON object, such as `{"tags": ["助詞"]}`.
 
+## A warning about an argument of a filter
+
+```text
+Warning: unknown argument `minimum` of the token filter `length`, which takes `min` and `max`; it is ignored, and will be an error in v8.0.0
+```
+
+Lindera prints this on standard error, once in a process. There is an exception too only if the filter needs the argument. `args` has a key that the filter does not know, or a value of the wrong type, and the filter works without it. Correct or remove what the line names. See [Mistakes in a Configuration](https://lindera.github.io/lindera/lindera-analysis/configuration.html#mistakes-in-a-configuration) of Lindera.
+
 ## The tokens have no Lindera dictionary
 
 ```text
@@ -68,7 +76,7 @@ This comes with the first text, and not when the analyzer is made. Before the fi
 
 ```text
 WARNING: A restricted method in java.lang.System has been called
-WARNING: java.lang.System::load has been called by dev.lindera.NativeLibrary in an unnamed module (file:/home/me/.m2/repository/dev/lindera/lindera/7.4.3/lindera-7.4.3.jar)
+WARNING: java.lang.System::load has been called by dev.lindera.NativeLibrary in an unnamed module (file:/home/me/.m2/repository/dev/lindera/lindera/7.5.0/lindera-7.5.0.jar)
 WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
 WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 ```

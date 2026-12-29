@@ -25,17 +25,17 @@ lindera-lucene needs Java 21 or later and Lucene 10. Add the dependency:
 <dependency>
   <groupId>dev.lindera</groupId>
   <artifactId>lindera-lucene</artifactId>
-  <version>7.4.3</version>
+  <version>7.5.0</version>
 </dependency>
 ```
 
-7.4.3 is the first version for Maven Central. Until [Maven Central](https://central.sonatype.com/artifact/dev.lindera/lindera-lucene) has it, install it from the source with `./mvnw install -DskipTests`.
+7.5.0 is the first version for Maven Central. Until [Maven Central](https://central.sonatype.com/artifact/dev.lindera/lindera-lucene) has it, install it from the source with `./mvnw install -DskipTests`.
 
 Get a built dictionary from the [releases of Lindera](https://github.com/lindera/lindera/releases), IPADIC here:
 
 ```shell
-curl -LO https://github.com/lindera/lindera/releases/download/v7.4.3/lindera-ipadic-7.4.3.zip
-unzip lindera-ipadic-7.4.3.zip -d /path/to
+curl -LO https://github.com/lindera/lindera/releases/download/v7.5.0/lindera-ipadic-7.5.0.zip
+unzip lindera-ipadic-7.5.0.zip -d /path/to
 ```
 
 Then name the tokenizer, `lindera`, in an analyzer:
