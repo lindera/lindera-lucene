@@ -36,14 +36,16 @@
     <maven.compiler.release>21</maven.compiler.release>
     <lindera.version>7.5.0</lindera.version>
     <lucene.version>10.6.1</lucene.version>
-    <!-- The prebuilt dictionaries the tests load, from the GitHub Releases of
-         Lindera. The digests are those GitHub records for the assets. -->
+    <!-- The prebuilt dictionaries the tests load, and the model of the
+         dependencies, from the GitHub Releases of Lindera. The digests are
+         those GitHub records for the assets. -->
     <lindera.test.dictionary.version>${lindera.version}</lindera.test.dictionary.version>
     <lindera.test.dictionary.url>https://github.com/lindera/lindera/releases/download/v${lindera.test.dictionary.version}</lindera.test.dictionary.url>
     <lindera.test.dictionary.dir>${project.build.directory}/dictionaries</lindera.test.dictionary.dir>
     <lindera.test.ipadic.sha256>23bd946f916af2e0a3e92452d34c7c926cdfa6c27b8f6385f81ff2e7c70513b5</lindera.test.ipadic.sha256>
     <lindera.test.ko-dic.sha256>29e97e6f1463d85f276accaf05459bc4ec695a00551a0db7fe91719d15a68f14</lindera.test.ko-dic.sha256>
     <lindera.test.cc-cedict.sha256>3831ac82f23a52c54f0eaa1d3390d4ced8bd1f99f0ae6371de209c3ca1db15db</lindera.test.cc-cedict.sha256>
+    <lindera.test.dependency-ipadic.sha256>1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415</lindera.test.dependency-ipadic.sha256>
   </properties>
 
   <dependencies>
@@ -107,9 +109,10 @@
           </compilerArgs>
         </configuration>
       </plugin>
-      <!-- The dictionaries of the tests: downloaded once into the cache of the
-           plugin (~/.m2/repository/.cache), checked against their digests, and
-           unpacked into target/dictionaries/<name>. -->
+      <!-- The dictionaries of the tests, and the model of the dependencies:
+           downloaded once into the cache of the plugin
+           (~/.m2/repository/.cache), checked against their digests, and unpacked
+           into target/dictionaries/<name>. -->
       <plugin>
         <groupId>com.googlecode.maven-download-plugin</groupId>
         <artifactId>download-maven-plugin</artifactId>
@@ -150,6 +153,17 @@
             <configuration>
               <url>${lindera.test.dictionary.url}/lindera-cc-cedict-${lindera.test.dictionary.version}.zip</url>
               <sha256>${lindera.test.cc-cedict.sha256}</sha256>
+            </configuration>
+          </execution>
+          <execution>
+            <id>download-dependency-ipadic</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <url>${lindera.test.dictionary.url}/lindera-dependency-ipadic-${lindera.test.dictionary.version}.zip</url>
+              <sha256>${lindera.test.dependency-ipadic.sha256}</sha256>
             </configuration>
           </execution>
         </executions>

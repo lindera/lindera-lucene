@@ -37,7 +37,6 @@ import org.apache.lucene.analysis.core.WhitespaceTokenizer;
 import org.apache.lucene.analysis.synonym.SynonymGraphFilter;
 import org.apache.lucene.analysis.synonym.SynonymMap;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
-import org.apache.lucene.analysis.tokenattributes.OffsetAttribute;
 import org.apache.lucene.analysis.tokenattributes.PositionIncrementAttribute;
 import org.apache.lucene.analysis.tokenattributes.PositionLengthAttribute;
 import org.apache.lucene.tests.analysis.BaseTokenStreamTestCase;
@@ -125,37 +124,9 @@ public class TestLinderaTokenFilter extends BaseTokenStreamTestCase {
     return dev.lindera.TokenFilter.create(c.kind, c.args);
   }
 
-  /** What a stream gives for a text: a line for each token, with all that the filters set. */
-  private static List<String> analyze(Analyzer analyzer, String text) throws IOException {
-    List<String> lines = new ArrayList<>();
-    try (TokenStream stream = analyzer.tokenStream("field", text)) {
-      CharTermAttribute term = stream.getAttribute(CharTermAttribute.class);
-      OffsetAttribute offset = stream.getAttribute(OffsetAttribute.class);
-      PositionIncrementAttribute increment = stream.getAttribute(PositionIncrementAttribute.class);
-      PositionLengthAttribute length = stream.getAttribute(PositionLengthAttribute.class);
-      LinderaTokenAttribute lindera = stream.getAttribute(LinderaTokenAttribute.class);
-      stream.reset();
-      while (stream.incrementToken()) {
-        lines.add(
-            String.join(
-                " ",
-                term.toString(),
-                offset.startOffset() + "-" + offset.endOffset(),
-                "+" + increment.getPositionIncrement(),
-                "x" + length.getPositionLength(),
-                lindera.getDetails().toString(),
-                Long.toString(lindera.getWordId()),
-                Boolean.toString(lindera.isUnknown())));
-      }
-      stream.end();
-    }
-    return lines;
-  }
-
   /**
    * Each filter after the tokenizer gives what a Lindera tokenizer with the filter in its pipeline
-   * gives. The filters that are not here are japanese_dependency, which needs a file with a model,
-   * and japanese_dependency_pair, which needs the first one.
+   * gives. The two filters of the dependencies are in {@link #testDependencies}.
    */
   public void testSameAsInThePipeline() throws IOException {
     for (List<Case> cases : List.of(JAPANESE, KOREAN)) {
@@ -169,11 +140,50 @@ public class TestLinderaTokenFilter extends BaseTokenStreamTestCase {
             Analyzer unfiltered = analyzer(plain, dictionary, s -> s);
             Analyzer after = analyzer(plain, dictionary, s -> new LinderaTokenFilter(s, filter));
             Analyzer inside = analyzer(pipeline, dictionary, s -> s)) {
-          List<String> actual = analyze(after, c.text);
-          assertEquals(c.toString(), analyze(inside, c.text), actual);
-          assertNotEquals(c + " changes nothing", analyze(unfiltered, c.text), actual);
+          List<String> actual = LinderaTestTokens.lines(after, c.text);
+          assertEquals(c.toString(), LinderaTestTokens.lines(inside, c.text), actual);
+          assertNotEquals(
+              c + " changes nothing", LinderaTestTokens.lines(unfiltered, c.text), actual);
         }
       }
+    }
+  }
+
+  /**
+   * The dependencies that one filter finds reach the next one, which makes pairs of them, as they
+   * do in the pipeline of a Lindera tokenizer.
+   */
+  public void testDependencies() throws IOException {
+    String text = "頭痛を治す薬を飲んだ。";
+    try (dev.lindera.TokenFilter dependency =
+            dev.lindera.TokenFilter.create(
+                "japanese_dependency", Map.of("model", LinderaTestDictionary.dependencyModel()));
+        dev.lindera.TokenFilter pair = dev.lindera.TokenFilter.create("japanese_dependency_pair");
+        TokenizerBuilder builder =
+            new TokenizerBuilder().setDictionary(ipadic).appendTokenFilter(dependency);
+        dev.lindera.Tokenizer dependencies = builder.build();
+        dev.lindera.Tokenizer pairs = builder.appendTokenFilter(pair).build();
+        Analyzer insideDependencies = analyzer(dependencies, ipadic, s -> s);
+        Analyzer insidePairs = analyzer(pairs, ipadic, s -> s);
+        Analyzer afterDependency =
+            analyzer(japanese, ipadic, s -> new LinderaTokenFilter(s, dependency));
+        Analyzer afterPair =
+            analyzer(
+                japanese,
+                ipadic,
+                s -> new LinderaTokenFilter(new LinderaTokenFilter(s, dependency), pair))) {
+      List<String> actual = LinderaTestTokens.lines(afterDependency, text);
+      assertEquals(LinderaTestTokens.lines(insideDependencies, text), actual);
+      assertFalse(actual.toString(), actual.get(0).endsWith("Optional.empty"));
+      assertEquals(
+          LinderaTestTokens.lines(insidePairs, text), LinderaTestTokens.lines(afterPair, text));
+      assertAnalyzesTo(
+          afterPair,
+          text,
+          new String[] {"頭痛>治す", "治す>薬", "薬>飲む"},
+          new int[] {0, 3, 5},
+          new int[] {5, 7, 11},
+          new int[] {1, 1, 1});
     }
   }
 
@@ -204,7 +214,7 @@ public class TestLinderaTokenFilter extends BaseTokenStreamTestCase {
                     return s;
                   })) {
         String text = "本の猫と10 20のコンピューター";
-        assertEquals(analyze(inside, text), analyze(after, text));
+        assertEquals(LinderaTestTokens.lines(inside, text), LinderaTestTokens.lines(after, text));
       }
     } finally {
       filters.forEach(dev.lindera.TokenFilter::close);
@@ -391,7 +401,9 @@ public class TestLinderaTokenFilter extends BaseTokenStreamTestCase {
           null,
           new int[] {1, 0, 1, 2},
           new int[] {1, 2, 1, 1});
-      assertEquals("関西 0-6 +1 x1 [] 0 true", analyze(analyzer, "関西国際空港に行く").get(0));
+      assertEquals(
+          "関西 0-6 +1 x1 [] 0 true Optional.empty",
+          LinderaTestTokens.lines(analyzer, "関西国際空港に行く").get(0));
     }
   }
 

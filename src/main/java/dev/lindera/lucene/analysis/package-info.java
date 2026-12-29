@@ -18,6 +18,11 @@
  * dev.lindera.lucene.analysis.LinderaTokenFilter} run any character filter and any token filter of
  * Lindera before and after it. Each has a factory with the SPI name {@code lindera}.
  *
+ * <p>The filters of Lindera for Japanese and Korean, and its normalization of Unicode, also have a
+ * factory each, with a name of their own, such as {@code linderaJapaneseBaseForm}, and with plain
+ * arguments. {@link dev.lindera.lucene.analysis.LinderaPunctuationFilter} removes the terms that
+ * are only punctuation, for any language.
+ *
  * <p>{@link dev.lindera.lucene.analysis.LinderaJapaneseAnalyzer} is an analyzer for searching
  * Japanese text.
  */
