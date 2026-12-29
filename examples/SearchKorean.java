@@ -19,12 +19,13 @@
 // <dictionary> is the directory of a built ko-dic dictionary of Lindera.
 
 // ANCHOR: example
+import dev.lindera.Dictionary;
+import dev.lindera.lucene.analysis.LinderaKoreanAnalyzer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.analysis.TokenStream;
-import org.apache.lucene.analysis.custom.CustomAnalyzer;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
@@ -45,17 +46,10 @@ public final class SearchKorean {
       List.of("서울의 도서관에서 책을 읽었다.", "시원한 커피를 마셨습니다.", "서울특별시에서 김치를 먹었다!");
 
   // ANCHOR: analyzer
-  private static Analyzer analyzer(String path) throws IOException {
-    return CustomAnalyzer.builder()
-        .addCharFilter("linderaUnicodeNormalize")
-        .withTokenizer("lindera", "dictionary", path)
-        // Splits the compound and the inflected words into their parts.
-        .addTokenFilter("linderaKoreanDecompound")
-        // Removes the particles, the endings, and other words that say little about a text.
-        .addTokenFilter("linderaKoreanStopTags")
-        .addTokenFilter("linderaPunctuation")
-        .addTokenFilter("lowercase")
-        .build();
+  private static Analyzer analyzer(String path) {
+    try (Dictionary dictionary = Dictionary.load(path)) {
+      return new LinderaKoreanAnalyzer(dictionary);
+    }
   }
 
   // ANCHOR_END: analyzer

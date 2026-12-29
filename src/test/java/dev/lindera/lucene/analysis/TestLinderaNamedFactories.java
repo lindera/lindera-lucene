@@ -12,9 +12,13 @@
 package dev.lindera.lucene.analysis;
 
 import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
+import java.io.StringWriter;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -186,6 +190,7 @@ public class TestLinderaNamedFactories extends BaseTokenStreamTestCase {
       List.of(
           "lindera", // TestLinderaTokenFilterFactory, TestLinderaCharFilterFactory
           "linderaPunctuation", // TestLinderaPunctuationFilter
+          "linderaKoreanNormalize", // testKoreanNormalize
           "linderaJapaneseDependency", // testDependencies
           "linderaJapaneseDependencyPair");
 
@@ -273,6 +278,99 @@ public class TestLinderaNamedFactories extends BaseTokenStreamTestCase {
       }
     }
     return classes;
+  }
+
+  /**
+   * NFKC for each character, but for the letters of Hangul that stand alone. Their names tell which
+   * letter a half-width one, or one in a circle or in parentheses, is.
+   */
+  public void testKoreanNormalize() throws IOException {
+    StringBuilder text = new StringBuilder();
+    List<String> expected = new ArrayList<>();
+    int letters = 0;
+    for (int c = 0; c <= Character.MAX_CODE_POINT; c++) {
+      // Java and Lindera can have different versions of Unicode.
+      if (!Character.isDefined(c) || Character.getType(c) == Character.SURROGATE || c == '\n') {
+        continue;
+      }
+      String character = Character.toString(c);
+      String normal = letter(c);
+      if (normal == null) {
+        normal = Normalizer.normalize(character, Normalizer.Form.NFKC);
+      } else {
+        letters++;
+      }
+      text.append(character).append('\n');
+      expected.add(normal);
+    }
+    // Those of Hangul Compatibility Jamo, the half-width ones, and those in a circle and in
+    // parentheses.
+    assertEquals(94 + 52 + 14 + 14, letters);
+    CharFilterFactory factory =
+        CharFilterFactory.forName("linderaKoreanNormalize", new HashMap<>());
+    try (Reader reader = factory.create(new StringReader(text.toString()))) {
+      List<String> actual = List.of(readAll(reader).split("\n"));
+      assertEquals(expected.size(), actual.size());
+      for (int i = 0; i < expected.size(); i++) {
+        assertEquals(expected.get(i), actual.get(i));
+      }
+    }
+    IllegalArgumentException e =
+        expectThrows(
+            IllegalArgumentException.class,
+            () ->
+                CharFilterFactory.forName(
+                    "linderaKoreanNormalize", new HashMap<>(Map.of("kind", "nfc"))));
+    assertTrue(e.getMessage(), e.getMessage().contains("Unknown parameters: {kind=nfc}"));
+  }
+
+  /** What a letter of Hangul that stands alone becomes, or null for any other character. */
+  private static String letter(int c) {
+    if (c == 0x318D) {
+      return "·";
+    }
+    if (c == 0x3164 || c == 0xFFA0) { // the filler, which is a blank
+      return " ";
+    }
+    if (c >= 0x3131 && c <= 0x318E) {
+      return Character.toString(c);
+    }
+    String name = String.valueOf(Character.getName(c));
+    for (String prefix :
+        List.of("HALFWIDTH HANGUL LETTER ", "CIRCLED HANGUL ", "PARENTHESIZED HANGUL ")) {
+      if (name.startsWith(prefix)) {
+        for (int letter = 0x3131; letter <= 0x318E; letter++) {
+          if (Character.getName(letter)
+              .equals("HANGUL LETTER " + name.substring(prefix.length()))) {
+            String text = Character.toString(letter);
+            return prefix.startsWith("P") ? "(" + text + ")" : text;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  private static String readAll(Reader reader) throws IOException {
+    StringWriter text = new StringWriter();
+    reader.transferTo(text);
+    return text.toString();
+  }
+
+  /** The offsets go back through both filters: ㎞ becomes 2 characters, and a syllable is one. */
+  public void testKoreanNormalizeOffsets() throws IOException {
+    CharFilterFactory factory =
+        CharFilterFactory.forName("linderaKoreanNormalize", new HashMap<>());
+    String syllable = Normalizer.normalize("울", Normalizer.Form.NFD);
+    assertEquals(3, syllable.length());
+    try (LinderaCharFilter filter =
+        (LinderaCharFilter) factory.create(new StringReader("㎞" + syllable + "ㅋ"))) {
+      assertEquals("km울ㅋ", readAll(filter));
+      assertEquals(0, filter.correctOffset(0));
+      assertEquals(1, filter.correctOffset(2));
+      assertEquals(4, filter.correctOffset(3));
+      assertEquals(5, filter.correctOffset(4));
+    }
   }
 
   /** With no files, the stop tags remove the particles, the endings and the marks. */

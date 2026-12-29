@@ -21,7 +21,7 @@ For ﾎﾃﾙに泊まった, it gives:
 
 ## The names
 
-A name has the language, when the filter is for one, and what the filter does. An argument that is not required has the value that [`LinderaJapaneseAnalyzer`](analyzer.md) uses, or that the filter of Lucene for the same work has, or else the default of Lindera.
+A name has the language, when the filter is for one, and what the filter does. An argument that is not required has the value that [the analyzer of the language](analyzer.md) uses, or that the filter of Lucene for the same work has, or else the default of Lindera.
 
 For any language:
 
@@ -49,6 +49,7 @@ For Korean, with ko-dic:
 
 | Name | What it does | Arguments |
 | --- | --- | --- |
+| `linderaKoreanNormalize`, a character filter | Makes the text NFKC, but keeps the letters of Hangul that stand alone, such as ㅋ, for which ko-dic has words. Makes ㆍ between words the middle dot, and the Hangul filler U+3164 a space. Use it for Korean, and not `linderaUnicodeNormalize` | None |
 | `linderaKoreanDecompound` | Splits the compound and the inflected words into their parts: 서울특별시 → 서울 / 특별 / 시 | `mode`: `discard` (the default), or `mixed`, which [keeps the word too](#tokens-over-other-tokens). `types`: some of `Compound`, `Inflect` and `Preanalysis`, separated by commas, by default all |
 | `linderaKoreanReadingForm` | Makes a word in Hanja its reading in Hangul: 民國 → 민국 | None |
 | `linderaKoreanStopTags` | Removes the words of some parts of speech | `tags`: [files](#files-of-parts-of-speech). By default, those that the `KoreanAnalyzer` of Lucene removes |
@@ -58,7 +59,7 @@ For Korean, with ko-dic:
 
 An inflected word of Korean has the tags of its parts, such as `VV+EP`, and no filter takes that for `VV`. Put `linderaKoreanDecompound` first.
 
-For Chinese, there are the two of any language, and those of Lucene: `linderaPunctuation` for the punctuation, and `stop` for the words to remove. [Search](search.md) has an analyzer for each language.
+For Chinese, there are the two of any language, and those of Lucene: `linderaPunctuation` for the punctuation, and `stop` for the words to remove. [Analyzer](analyzer.md#choose-the-steps) has the filters of each language in their order.
 
 ## Files of parts of speech
 

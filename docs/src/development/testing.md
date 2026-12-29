@@ -23,9 +23,10 @@ A single test:
 | `TestLinderaCharFilter.java` | The text and the offsets of each character filter of Lindera, also with a character filter of Lucene before and after |
 | `TestLinderaTokenFilter.java` | That each token filter after the tokenizer gives what it gives inside the tokenizer; the positions of tokens that are removed, joined, split and stacked; filters of Lucene before it; the two filters of the dependencies; and the error without a dictionary |
 | `TestLinderaCharFilterFactory.java`, `TestLinderaTokenFilterFactory.java` | The arguments of the factories and their errors, and the factories by their SPI name and in a `CustomAnalyzer`, for Japanese, Korean and Chinese |
-| `TestLinderaNamedFactories.java` | That each name gives what `lindera` gives with the same arguments, that no name is without a test, the files of the parts of speech, and the errors |
+| `TestLinderaNamedFactories.java` | That each name gives what `lindera` gives with the same arguments, that no name is without a test, the files of the parts of speech, what `linderaKoreanNormalize` makes of each character, and the errors |
 | `TestLinderaPunctuationFilter.java` | The characters that it removes, and the positions, also at the end |
-| `TestLinderaJapaneseAnalyzer.java` | The terms by default, which are those of a `CustomAnalyzer` with the same steps; with each setting, and with a configuration file in the environment; the terms of `normalize`; and `close` |
+| `LinderaAnalyzerTestCase.java` | The tests that the analyzers of all languages have: that the terms are those of a `CustomAnalyzer` with the same steps, phrases across removed words, `close`, and random texts |
+| `TestLinderaJapaneseAnalyzer.java`, `TestLinderaKoreanAnalyzer.java`, `TestLinderaChineseAnalyzer.java` | The terms by default and with each setting, and the terms of `normalize`. For Japanese, also with a configuration file in the environment |
 
 They use the test framework of Lucene, which picks a random seed, locale and time zone for each run. A failure prints a command for Gradle with `-Dtests.seed=<seed>`: add that option to `./mvnw verify` to run the tests with the same seed.
 

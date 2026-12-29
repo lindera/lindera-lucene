@@ -20,6 +20,8 @@ Analyzer analyzer =
 | `LinderaTokenFilter` | `TokenFilter` | `lindera` と、`linderaJapaneseBaseForm` などのフィルターごとの名前 | Lindera のトークンフィルターを動かします |
 | `LinderaPunctuationFilter` | `TokenFilter` | `linderaPunctuation` | 句読点や記号だけの語を取り除きます |
 | `LinderaJapaneseAnalyzer` | `Analyzer` | なし | IPADIC の辞書で、日本語のテキストを検索用に解析します |
+| `LinderaKoreanAnalyzer` | `Analyzer` | なし | ko-dic の辞書で、韓国語のテキストを検索用に解析します |
+| `LinderaChineseAnalyzer` | `Analyzer` | なし | CC-CEDICT か Jieba の辞書で、中国語のテキストを検索用に解析します |
 | `LinderaTokenAttribute` | `Attribute` | なし | 語の、辞書にある詳細を持ちます |
 
 ## 動作環境
@@ -39,7 +41,7 @@ Analyzer analyzer =
 | テキストを解析する | [クイックスタート](guide/quickstart.md) |
 | 複合語を分割する、単語を加える、語の品詞を読む | [トークナイザー](guide/tokenizer.md) |
 | Lindera のフィルターで、文字を正規化する、語を変える、語を取り除く | [フィルター](guide/filters.md) |
-| すぐに使える analyzer で日本語のテキストを解析する | [Analyzer](guide/analyzer.md) |
+| すぐに使える analyzer で、日本語、韓国語、中国語のテキストを解析する | [Analyzer](guide/analyzer.md) |
 | 日本語、韓国語、中国語のテキストのインデックスを作り、検索する | [検索](guide/search.md) |
 | エラーや警告の意味を調べる | [トラブルシューティング](guide/troubleshooting.md) |
 | ライブラリそのものを変更する | 開発者ガイドの最初のページの[ビルド](development/build.md) |

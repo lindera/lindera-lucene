@@ -1,6 +1,6 @@
 # lindera-lucene
 
-[Apache Lucene](https://lucene.apache.org/) analysis components backed by [Lindera](https://github.com/lindera/lindera), a morphological analysis engine for CJK text. `LinderaTokenizer` splits a text into words with a dictionary of Lindera, for Japanese, Korean or Chinese; the filters of Lindera are filters of Lucene, with names such as `linderaJapaneseBaseForm`; and `LinderaJapaneseAnalyzer` analyzes Japanese text for searching.
+[Apache Lucene](https://lucene.apache.org/) analysis components backed by [Lindera](https://github.com/lindera/lindera), a morphological analysis engine for CJK text. `LinderaTokenizer` splits a text into words with a dictionary of Lindera, for Japanese, Korean or Chinese; the filters of Lindera are filters of Lucene, with names such as `linderaJapaneseBaseForm`; and there is an analyzer for searching text in each of the three languages.
 
 ## Documentation
 
@@ -12,7 +12,7 @@ The documentation is at <https://lindera.github.io/lindera-lucene/>, and in Japa
 | [Quick Start](https://lindera.github.io/lindera-lucene/guide/quickstart.html) | A program that analyzes a text, with its output |
 | [Tokenizer](https://lindera.github.io/lindera-lucene/guide/tokenizer.html) | The arguments, user dictionaries, the filters of Lindera, and the attributes of a term |
 | [Filters](https://lindera.github.io/lindera-lucene/guide/filters.html) | The character filters and the token filters of Lindera, as components of Lucene |
-| [Analyzer](https://lindera.github.io/lindera-lucene/guide/analyzer.html) | The analyzer for Japanese, and its settings |
+| [Analyzer](https://lindera.github.io/lindera-lucene/guide/analyzer.html) | The analyzers for Japanese, Korean and Chinese, and their settings |
 | [Search](https://lindera.github.io/lindera-lucene/guide/search.html) | Programs that index and search Japanese, Korean and Chinese text |
 | [Troubleshooting](https://lindera.github.io/lindera-lucene/guide/troubleshooting.html) | The errors, and the warning of Java 24 and later |
 | [Developer Guide](https://lindera.github.io/lindera-lucene/development/build.html) | The build, the tests, the documentation and the release |
@@ -49,7 +49,7 @@ Analyzer analyzer =
 
 It splits 関西国際空港限定トートバッグ into 関西国際空港, 限定 and トートバッグ.
 
-To search Japanese text, `LinderaJapaneseAnalyzer` is ready to use:
+To search Japanese, Korean or Chinese text, `LinderaJapaneseAnalyzer`, `LinderaKoreanAnalyzer` and `LinderaChineseAnalyzer` are ready to use with a dictionary:
 
 ```java
 Analyzer analyzer;
@@ -58,17 +58,17 @@ try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic")) {
 }
 ```
 
-It also splits compound words, makes inflected words their base form, and removes the particles.
+The one for Japanese also splits compound words, makes inflected words their base form, and removes the particles.
 
-For Korean and Chinese, or to choose the steps, name the filters:
+To choose the steps, name the filters:
 
 ```java
 Analyzer analyzer =
     CustomAnalyzer.builder()
         .addCharFilter("linderaUnicodeNormalize")
-        .withTokenizer("lindera", "dictionary", "/path/to/lindera-ko-dic")
-        .addTokenFilter("linderaKoreanDecompound")
-        .addTokenFilter("linderaKoreanStopTags")
+        .withTokenizer("lindera", "dictionary", "/path/to/lindera-ipadic")
+        .addTokenFilter("linderaJapaneseBaseForm")
+        .addTokenFilter("linderaJapaneseStopTags")
         .addTokenFilter("linderaPunctuation")
         .addTokenFilter("lowercase")
         .build();

@@ -19,11 +19,11 @@ import java.util.Map;
 import org.apache.lucene.analysis.CharFilterFactory;
 
 /**
- * A factory of {@link LinderaCharFilter}s. It makes one Lindera filter, which all the character
- * filters it creates share.
+ * A factory of {@link LinderaCharFilter}s. It makes one Lindera filter, or several that run one
+ * after the other, which all the character filters it creates share.
  */
 abstract class AbstractLinderaCharFilterFactory extends CharFilterFactory {
-  private CharacterFilter filter;
+  private List<CharacterFilter> filters;
 
   /** For the default constructor of a factory, which cannot make one. */
   AbstractLinderaCharFilterFactory() {}
@@ -45,7 +45,7 @@ abstract class AbstractLinderaCharFilterFactory extends CharFilterFactory {
    */
   final void makeFilter(String kind, Map<String, ?> filterArgs) {
     try {
-      filter = CharacterFilter.create(kind, filterArgs);
+      useFilters(List.of(CharacterFilter.create(kind, filterArgs)));
     } catch (LinderaException e) {
       throw cannotMake(kind, e);
     }
@@ -61,10 +61,21 @@ abstract class AbstractLinderaCharFilterFactory extends CharFilterFactory {
    */
   final void makeFilter(String kind, String json) {
     try {
-      filter = json == null ? CharacterFilter.create(kind) : CharacterFilter.create(kind, json);
+      useFilters(
+          List.of(
+              json == null ? CharacterFilter.create(kind) : CharacterFilter.create(kind, json)));
     } catch (LinderaException e) {
       throw cannotMake(kind, e);
     }
+  }
+
+  /**
+   * Takes Lindera filters that are made.
+   *
+   * @param filters the filters, at least one, in their order
+   */
+  final void useFilters(List<CharacterFilter> filters) {
+    this.filters = filters;
   }
 
   private static IllegalArgumentException cannotMake(String kind, LinderaException cause) {
@@ -89,7 +100,7 @@ abstract class AbstractLinderaCharFilterFactory extends CharFilterFactory {
 
   @Override
   public LinderaCharFilter create(Reader input) {
-    return new LinderaCharFilter(input, filter);
+    return LinderaCharFilter.chain(input, filters);
   }
 
   /** Filters the text of a query term that is not tokenized, such as a wildcard, as well. */
