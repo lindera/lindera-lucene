@@ -46,23 +46,14 @@ public final class SearchKorean {
 
   // ANCHOR: analyzer
   private static Analyzer analyzer(String path) throws IOException {
-    String nfkc =
-        """
-        {"kind": "nfkc"}
-        """;
-    // Particles, endings, the suffixes that make verbs and adjectives, and punctuation marks.
-    String stopTags =
-        """
-        {"tags": ["JKS", "JKC", "JKG", "JKO", "JKB", "JKV", "JKQ", "JX", "JC",
-                  "EP", "EF", "EC", "ETN", "ETM", "XSV", "XSA",
-                  "SF", "SP", "SSO", "SSC", "SC", "SE", "SY"]}
-        """;
     return CustomAnalyzer.builder()
-        .addCharFilter("lindera", "kind", "unicode_normalize", "args", nfkc)
+        .addCharFilter("linderaUnicodeNormalize")
         .withTokenizer("lindera", "dictionary", path)
         // Splits the compound and the inflected words into their parts.
-        .addTokenFilter("lindera", "kind", "korean_decompound")
-        .addTokenFilter("lindera", "kind", "korean_stop_tags", "args", stopTags)
+        .addTokenFilter("linderaKoreanDecompound")
+        // Removes the particles, the endings, and other words that say little about a text.
+        .addTokenFilter("linderaKoreanStopTags")
+        .addTokenFilter("linderaPunctuation")
         .addTokenFilter("lowercase")
         .build();
   }

@@ -6,11 +6,11 @@ A version of lindera-lucene has the number of the version of Lindera that it dep
 
 | File | What has the version |
 | --- | --- |
-| `pom.xml` | `version` of the project, the property `lindera.version`, and the properties `lindera.test.ipadic.sha256`, `lindera.test.ko-dic.sha256` and `lindera.test.cc-cedict.sha256`, the SHA-256 of `lindera-<dictionary>-<version>.zip` |
+| `pom.xml` | `version` of the project, the property `lindera.version`, and the properties `lindera.test.ipadic.sha256`, `lindera.test.ko-dic.sha256`, `lindera.test.cc-cedict.sha256` and `lindera.test.dependency-ipadic.sha256`, the SHA-256 of `lindera-<name>-<version>.zip` |
 | `docs/src/README.md`, `docs/ja/src/README.md` | The version of Lindera |
 | `docs/src/guide/installation.md`, `docs/ja/src/guide/installation.md` | The dependency, and the archive of the dictionary |
 | `docs/src/guide/troubleshooting.md`, `docs/ja/src/guide/troubleshooting.md` | The path of the jar in the warning |
-| `docs/src/development/testing.md`, `docs/ja/src/development/testing.md` | The archives of the dictionaries |
+| `docs/src/development/testing.md`, `docs/ja/src/development/testing.md` | The archives of the dictionaries and the model |
 | This page, and that of the other language | The examples |
 | `README.md` | The dependency, and the archive of the dictionary |
 
@@ -19,12 +19,13 @@ A version of lindera-lucene has the number of the version of Lindera that it dep
 ```shell
 gh api repos/lindera/lindera/releases/tags/v7.5.0 \
   --jq '.assets[] | select(.name | IN("lindera-ipadic-7.5.0.zip", "lindera-ko-dic-7.5.0.zip",
-      "lindera-cc-cedict-7.5.0.zip"))
+      "lindera-cc-cedict-7.5.0.zip", "lindera-dependency-ipadic-7.5.0.zip"))
     | .name + " " + .digest'
 ```
 
 ```text
 lindera-cc-cedict-7.5.0.zip sha256:3831ac82f23a52c54f0eaa1d3390d4ced8bd1f99f0ae6371de209c3ca1db15db
+lindera-dependency-ipadic-7.5.0.zip sha256:1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415
 lindera-ipadic-7.5.0.zip sha256:23bd946f916af2e0a3e92452d34c7c926cdfa6c27b8f6385f81ff2e7c70513b5
 lindera-ko-dic-7.5.0.zip sha256:29e97e6f1463d85f276accaf05459bc4ec695a00551a0db7fe91719d15a68f14
 ```

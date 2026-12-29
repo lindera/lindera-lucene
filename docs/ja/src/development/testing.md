@@ -6,7 +6,7 @@
 ./mvnw verify
 ```
 
-最初の実行では、Lindera のリリースから IPADIC（`lindera-ipadic-7.5.0.zip`）、ko-dic（`lindera-ko-dic-7.5.0.zip`）、CC-CEDICT（`lindera-cc-cedict-7.5.0.zip`）の 3 つの辞書をダウンロードし、SHA-256 を `pom.xml` の値と照らして、ローカルの Maven リポジトリに残します。ビルドのたびに、それらを `target/dictionaries/` に展開します。
+最初の実行では、Lindera のリリースから IPADIC（`lindera-ipadic-7.5.0.zip`）、ko-dic（`lindera-ko-dic-7.5.0.zip`）、CC-CEDICT（`lindera-cc-cedict-7.5.0.zip`）の 3 つの辞書と、IPADIC 用の係り受けのモデル（`lindera-dependency-ipadic-7.5.0.zip`）をダウンロードし、SHA-256 を `pom.xml` の値と照らして、ローカルの Maven リポジトリに残します。ビルドのたびに、それらを `target/dictionaries/` に展開します。
 
 テストを 1 つだけ流すには、次のようにします。
 
@@ -21,9 +21,11 @@
 | `TestLinderaTokenizer.java` | モードごと、Lucene の文字フィルターの後、Lindera のトークンフィルターの後の、語とその offset・position。属性。サロゲート。`BaseTokenStreamTestCase` の検査を使った、ランダムなテキスト |
 | `TestLinderaTokenizerFactory.java` | factory の引数とそのエラー、ユーザー辞書、SPI の名前と `CustomAnalyzer` からの利用 |
 | `TestLinderaCharFilter.java` | Lindera の文字フィルターごとの、テキストと offset。前や後に Lucene の文字フィルターがあるときも確かめます |
-| `TestLinderaTokenFilter.java` | トークナイザーの後に置いた各トークンフィルターの結果が、トークナイザーの中で動かした結果と同じこと。取り除いた、つないだ、分けた、重ねたトークンの position。前に Lucene のフィルターがあるとき。辞書がないときのエラー |
+| `TestLinderaTokenFilter.java` | トークナイザーの後に置いた各トークンフィルターの結果が、トークナイザーの中で動かした結果と同じこと。取り除いた、つないだ、分けた、重ねたトークンの position。前に Lucene のフィルターがあるとき。係り受けの 2 つのフィルター。辞書がないときのエラー |
 | `TestLinderaCharFilterFactory.java`、`TestLinderaTokenFilterFactory.java` | factory の引数とそのエラー、SPI の名前と、日本語・韓国語・中国語の `CustomAnalyzer` からの利用 |
-| `TestLinderaJapaneseAnalyzer.java` | 既定の設定、設定ごと、環境変数が設定ファイルを指すときの語。`normalize` の語。`close` |
+| `TestLinderaNamedFactories.java` | 名前ごとの結果が、同じ引数を渡した `lindera` と同じこと。テストのない名前がないこと。品詞のファイル。エラー |
+| `TestLinderaPunctuationFilter.java` | 取り除く文字と、末尾も含めた position |
+| `TestLinderaJapaneseAnalyzer.java` | 既定の設定、設定ごと、環境変数が設定ファイルを指すときの語。既定の設定の語が、同じ処理を並べた `CustomAnalyzer` と同じこと。`normalize` の語。`close` |
 
 Lucene のテストフレームワークを使います。実行のたびに、シード、ロケール、タイムゾーンがランダムに選ばれます。テストが失敗すると、`-Dtests.seed=<シード>` を含む Gradle のコマンドが出力されます。このオプションを `./mvnw verify` に付けると、同じシードで流し直せます。
 

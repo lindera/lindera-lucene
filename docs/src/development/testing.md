@@ -6,7 +6,7 @@
 ./mvnw verify
 ```
 
-The first run downloads three dictionaries from the releases of Lindera, IPADIC (`lindera-ipadic-7.5.0.zip`), ko-dic (`lindera-ko-dic-7.5.0.zip`) and CC-CEDICT (`lindera-cc-cedict-7.5.0.zip`), checks their SHA-256 against `pom.xml`, and keeps them in the local Maven repository. Each build unpacks them into `target/dictionaries/`.
+The first run downloads three dictionaries from the releases of Lindera, IPADIC (`lindera-ipadic-7.5.0.zip`), ko-dic (`lindera-ko-dic-7.5.0.zip`) and CC-CEDICT (`lindera-cc-cedict-7.5.0.zip`), and the model of the dependencies for IPADIC (`lindera-dependency-ipadic-7.5.0.zip`), checks their SHA-256 against `pom.xml`, and keeps them in the local Maven repository. Each build unpacks them into `target/dictionaries/`.
 
 A single test:
 
@@ -21,9 +21,11 @@ A single test:
 | `TestLinderaTokenizer.java` | The terms, their offsets and positions, with the modes, with a character filter of Lucene, and with token filters of Lindera; the attribute; surrogates; and random texts, with the checks of `BaseTokenStreamTestCase` |
 | `TestLinderaTokenizerFactory.java` | The arguments of the factory and their errors, the user dictionary, and the factory by its SPI name and in a `CustomAnalyzer` |
 | `TestLinderaCharFilter.java` | The text and the offsets of each character filter of Lindera, also with a character filter of Lucene before and after |
-| `TestLinderaTokenFilter.java` | That each token filter after the tokenizer gives what it gives inside the tokenizer; the positions of tokens that are removed, joined, split and stacked; filters of Lucene before it; and the error without a dictionary |
+| `TestLinderaTokenFilter.java` | That each token filter after the tokenizer gives what it gives inside the tokenizer; the positions of tokens that are removed, joined, split and stacked; filters of Lucene before it; the two filters of the dependencies; and the error without a dictionary |
 | `TestLinderaCharFilterFactory.java`, `TestLinderaTokenFilterFactory.java` | The arguments of the factories and their errors, and the factories by their SPI name and in a `CustomAnalyzer`, for Japanese, Korean and Chinese |
-| `TestLinderaJapaneseAnalyzer.java` | The terms by default, with each setting, and with a configuration file in the environment; the terms of `normalize`; and `close` |
+| `TestLinderaNamedFactories.java` | That each name gives what `lindera` gives with the same arguments, that no name is without a test, the files of the parts of speech, and the errors |
+| `TestLinderaPunctuationFilter.java` | The characters that it removes, and the positions, also at the end |
+| `TestLinderaJapaneseAnalyzer.java` | The terms by default, which are those of a `CustomAnalyzer` with the same steps; with each setting, and with a configuration file in the environment; the terms of `normalize`; and `close` |
 
 They use the test framework of Lucene, which picks a random seed, locale and time zone for each run. A failure prints a command for Gradle with `-Dtests.seed=<seed>`: add that option to `./mvnw verify` to run the tests with the same seed.
 

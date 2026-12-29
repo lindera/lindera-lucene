@@ -1,6 +1,6 @@
 # lindera-lucene
 
-[Apache Lucene](https://lucene.apache.org/) analysis components backed by [Lindera](https://github.com/lindera/lindera), a morphological analysis engine for CJK text. `LinderaTokenizer` splits a text into words with a dictionary of Lindera, for Japanese, Korean or Chinese; `LinderaCharFilter` and `LinderaTokenFilter` run the filters of Lindera; and `LinderaJapaneseAnalyzer` analyzes Japanese text for searching.
+[Apache Lucene](https://lucene.apache.org/) analysis components backed by [Lindera](https://github.com/lindera/lindera), a morphological analysis engine for CJK text. `LinderaTokenizer` splits a text into words with a dictionary of Lindera, for Japanese, Korean or Chinese; the filters of Lindera are filters of Lucene, with names such as `linderaJapaneseBaseForm`; and `LinderaJapaneseAnalyzer` analyzes Japanese text for searching.
 
 ## Documentation
 
@@ -59,6 +59,20 @@ try (Dictionary dictionary = Dictionary.load("/path/to/lindera-ipadic")) {
 ```
 
 It also splits compound words, makes inflected words their base form, and removes the particles.
+
+For Korean and Chinese, or to choose the steps, name the filters:
+
+```java
+Analyzer analyzer =
+    CustomAnalyzer.builder()
+        .addCharFilter("linderaUnicodeNormalize")
+        .withTokenizer("lindera", "dictionary", "/path/to/lindera-ko-dic")
+        .addTokenFilter("linderaKoreanDecompound")
+        .addTokenFilter("linderaKoreanStopTags")
+        .addTokenFilter("linderaPunctuation")
+        .addTokenFilter("lowercase")
+        .build();
+```
 
 ## License
 

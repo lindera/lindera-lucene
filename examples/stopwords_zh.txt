@@ -1,0 +1,5 @@
+# Words of Chinese that say little about a text, one on each line.
+的
+了
+在
+很

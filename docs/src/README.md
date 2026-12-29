@@ -16,8 +16,9 @@ Analyzer analyzer =
 | Component | Type of Lucene | SPI name | What it does |
 | --- | --- | --- | --- |
 | `LinderaTokenizer` | `Tokenizer` | `lindera` | Splits a text into words with a dictionary of Lindera |
-| `LinderaCharFilter` | `CharFilter` | `lindera` | Runs a character filter of Lindera |
-| `LinderaTokenFilter` | `TokenFilter` | `lindera` | Runs a token filter of Lindera |
+| `LinderaCharFilter` | `CharFilter` | `lindera`, and [a name for each filter](guide/filters.md#the-names), such as `linderaUnicodeNormalize` | Runs a character filter of Lindera |
+| `LinderaTokenFilter` | `TokenFilter` | `lindera`, and a name for each filter, such as `linderaJapaneseBaseForm` | Runs a token filter of Lindera |
+| `LinderaPunctuationFilter` | `TokenFilter` | `linderaPunctuation` | Removes the terms that are only punctuation and symbols |
 | `LinderaJapaneseAnalyzer` | `Analyzer` | None | Analyzes Japanese text for searching, with an IPADIC dictionary |
 | `LinderaTokenAttribute` | `Attribute` | None | Has the details of a term in the dictionary |
 

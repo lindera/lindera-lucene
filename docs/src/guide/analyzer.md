@@ -21,7 +21,8 @@ The analyzer keeps what it needs of the dictionary, which can be closed as soon 
 | Segment, and split compound words | | 関西国際空港 → 関西 / 国際 / 空港 |
 | Make inflected words their base form | `japanese_base_form` of Lindera | 飲ん → 飲む |
 | Remove the prolonged sound mark at the end of a katakana word of 4 characters or more | `japanese_katakana_stem` of Lindera | サーバー → サーバ |
-| Remove the words of some parts of speech, and the terms that are only punctuation and symbols | One of `LinderaJapaneseAnalyzer` | で, を, 。, （ |
+| Remove the words of some parts of speech | One of `LinderaJapaneseAnalyzer`, for `japanese_stop_tags` of Lindera | で, を |
+| Remove the terms that are only punctuation and symbols | `LinderaPunctuationFilter` | 。, （ |
 | Make the letters lower case | `LowerCaseFilter` of Lucene | Lucene → lucene |
 | Remove the stop words, if there are any | `StopFilter` of Lucene | |
 
@@ -47,4 +48,22 @@ The same text then gives no いる. The stop words are compared with the terms o
 
 The tags of the parts of speech are those of IPADIC. With another dictionary, give its own tags.
 
-For any other change, such as another filter, make the analyzer of [the filters](filters.md) in a `CustomAnalyzer`.
+For any other change, make the analyzer of [the filters](filters.md). This `CustomAnalyzer` gives the same terms, at the same positions, as `new LinderaJapaneseAnalyzer(dictionary)`:
+
+```java
+Analyzer analyzer =
+    CustomAnalyzer.builder()
+        .addCharFilter("linderaUnicodeNormalize")
+        .withTokenizer(
+            "lindera", "dictionary", "/path/to/lindera-ipadic", "mode", "decompose")
+        .addTokenFilter("linderaJapaneseBaseForm")
+        .addTokenFilter("linderaJapaneseStopTags")
+        .addTokenFilter("linderaPunctuation")
+        .addTokenFilter("linderaJapaneseKatakanaStem")
+        .addTokenFilter("lowercase")
+        .build();
+```
+
+Add, remove or replace a line to change a step. For example, without `linderaJapaneseKatakanaStem`, コーヒー stays as it is.
+
+Two things differ. `LinderaJapaneseAnalyzer` is faster, as it makes [one call](filters.md#many-filters) of the native library for all the steps of Lindera. And the offsets can differ for a character that NFKC makes several words of, such as ㍿: see [Limits](filters.md#limits).

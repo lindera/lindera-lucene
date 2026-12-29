@@ -6,11 +6,11 @@ lindera-lucene の版の番号は、依存する Lindera の版の番号と同�
 
 | ファイル | 版を持つもの |
 | --- | --- |
-| `pom.xml` | プロジェクトの `version`、プロパティ `lindera.version`、`lindera-<辞書>-<版>.zip` の SHA-256 であるプロパティ `lindera.test.ipadic.sha256`、`lindera.test.ko-dic.sha256`、`lindera.test.cc-cedict.sha256` |
+| `pom.xml` | プロジェクトの `version`、プロパティ `lindera.version`、`lindera-<名前>-<版>.zip` の SHA-256 であるプロパティ `lindera.test.ipadic.sha256`、`lindera.test.ko-dic.sha256`、`lindera.test.cc-cedict.sha256`、`lindera.test.dependency-ipadic.sha256` |
 | `docs/src/README.md`、`docs/ja/src/README.md` | Lindera の版 |
 | `docs/src/guide/installation.md`、`docs/ja/src/guide/installation.md` | 依存と、辞書の配布物 |
 | `docs/src/guide/troubleshooting.md`、`docs/ja/src/guide/troubleshooting.md` | 警告に出る jar のパス |
-| `docs/src/development/testing.md`、`docs/ja/src/development/testing.md` | 辞書の配布物 |
+| `docs/src/development/testing.md`、`docs/ja/src/development/testing.md` | 辞書とモデルの配布物 |
 | このページと、もう一方の言語の同じページ | 例 |
 | `README.md` | 依存と、辞書の配布物 |
 
@@ -19,12 +19,13 @@ lindera-lucene の版の番号は、依存する Lindera の版の番号と同�
 ```shell
 gh api repos/lindera/lindera/releases/tags/v7.5.0 \
   --jq '.assets[] | select(.name | IN("lindera-ipadic-7.5.0.zip", "lindera-ko-dic-7.5.0.zip",
-      "lindera-cc-cedict-7.5.0.zip"))
+      "lindera-cc-cedict-7.5.0.zip", "lindera-dependency-ipadic-7.5.0.zip"))
     | .name + " " + .digest'
 ```
 
 ```text
 lindera-cc-cedict-7.5.0.zip sha256:3831ac82f23a52c54f0eaa1d3390d4ced8bd1f99f0ae6371de209c3ca1db15db
+lindera-dependency-ipadic-7.5.0.zip sha256:1ba66e7246797b597e6c44863058395d5033e1a18889cc52c847c998919af415
 lindera-ipadic-7.5.0.zip sha256:23bd946f916af2e0a3e92452d34c7c926cdfa6c27b8f6385f81ff2e7c70513b5
 lindera-ko-dic-7.5.0.zip sha256:29e97e6f1463d85f276accaf05459bc4ec695a00551a0db7fe91719d15a68f14
 ```
