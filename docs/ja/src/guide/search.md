@@ -39,7 +39,7 @@ Search for 図書館
 
 ## 韓国語
 
-辞書は ko-dic です。`CustomAnalyzer` に、韓国語の[フィルター](filters.md)を並べます。`examples/SearchKorean.java` の analyzer です。
+辞書は ko-dic、analyzer は [`LinderaKoreanAnalyzer`](analyzer.md#韓国語) です。`examples/SearchKorean.java` では、次のように作っています。
 
 ```java
 {{#include ../../../../examples/SearchKorean.java:analyzer}}
@@ -66,11 +66,11 @@ Search for 서울
   서울특별시에서 김치를 먹었다!
 ```
 
-`linderaKoreanDecompound` が「서울특별시」を「서울」「특별」「시」に分けるので、「서울」で見つかります。「마셨」のように活用した語も、語幹の「마시」と語尾に分け、`linderaKoreanStopTags` が語尾を取り除きます。そのため、「마시다」で「마셨습니다」が見つかります。
+analyzer が「서울특별시」を「서울」「특별」「시」に分けるので、「서울」で見つかります。「마셨」のように活用した語も、語幹の「마시」と語尾に分け、語尾を取り除きます。そのため、「마시다」で「마셨습니다」が見つかります。
 
 ## 中国語
 
-Lindera には、中国語の辞書が CC-CEDICT と Jieba の 2 つあります。ここでは、簡体字と繁体字の語がある CC-CEDICT を使います。`examples/SearchChinese.java` の analyzer です。
+Lindera には、中国語の辞書が CC-CEDICT と Jieba の 2 つあります。ここでは、簡体字と繁体字の語がある CC-CEDICT を使います。analyzer は [`LinderaChineseAnalyzer`](analyzer.md#中国語) です。`examples/SearchChinese.java` では、次のように作っています。
 
 ```java
 {{#include ../../../../examples/SearchChinese.java:analyzer}}
@@ -85,9 +85,9 @@ java --enable-native-access=ALL-UNNAMED \
 ```
 
 ```text
-我昨天在北京的图书馆看书。 [我, 昨天, 北京, 图书馆, 看书]
+我昨天在北京的图书馆看书。 [我, 昨天, 在, 北京, 的, 图书馆, 看书]
 他喜欢喝咖啡。 [他, 喜欢, 喝, 咖啡]
-北京的冬天很冷！ [北京, 冬天, 冷]
+北京的冬天很冷！ [北京, 的, 冬天, 很, 冷]
 Search for 图书馆
   我昨天在北京的图书馆看书。
 Search for 北京
@@ -97,7 +97,7 @@ Search for 喝咖啡
   他喜欢喝咖啡。
 ```
 
-トークナイザーが、空白のないテキストから語を見つけます。`stop` は Lucene のフィルターです。そのファイル `examples/stopwords_zh.txt` には、「的」「了」「在」「很」を 1 行に 1 つずつ書いてあります。`CustomAnalyzer.builder(Path)` には、ファイルのあるディレクトリを渡します。パスは作業ディレクトリから始まるので、このプログラムはリポジトリのルートで動かしてください。
+analyzer が、空白のないテキストから語を見つけます。「的」や「在」のような語を取り除くには、[停止語を渡します](analyzer.md#設定を変える)。
 
 ## vector モジュールの警告
 

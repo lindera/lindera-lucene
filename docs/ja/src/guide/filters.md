@@ -21,7 +21,7 @@ Analyzer analyzer =
 
 ## 名前の一覧
 
-名前は、対象の言語（1 つの言語のためのフィルターのとき）と、することを表します。必須でない引数を省くと、[`LinderaJapaneseAnalyzer`](analyzer.md) と同じ値か、同じ働きをする Lucene のフィルターの既定値になります。どちらもなければ、Lindera の既定値です。
+名前は、対象の言語（1 つの言語のためのフィルターのとき）と、することを表します。必須でない引数を省くと、[その言語の analyzer](analyzer.md) と同じ値か、同じ働きをする Lucene のフィルターの既定値になります。どちらもなければ、Lindera の既定値です。
 
 どの言語でも使えるもの:
 
@@ -49,6 +49,7 @@ Analyzer analyzer =
 
 | 名前 | すること | 引数 |
 | --- | --- | --- |
+| `linderaKoreanNormalize`（文字フィルター） | テキストを NFKC に揃えます。ただし、「ㅋ」のように単独で書かれたハングルの字母は、それを含む語が ko-dic にあるので変えません。語の間の「ㆍ」は中黒に、ハングルフィラー（U+3164）は空白にします。韓国語には、`linderaUnicodeNormalize` ではなくこれを使います | なし |
 | `linderaKoreanDecompound` | 複合語と活用した語を、その部分に分けます（서울특별시 → 서울 / 특별 / 시） | `mode`: `discard`（既定）か、[元の語も残す](#重なるトークン) `mixed`。`types`: `Compound`、`Inflect`、`Preanalysis` から、コンマ区切りで選びます。既定はすべて |
 | `linderaKoreanReadingForm` | 漢字の語を、ハングルの読みにします（民國 → 민국） | なし |
 | `linderaKoreanStopTags` | 決まった品詞の語を取り除きます | `tags`: [ファイル](#品詞のファイル)。既定は Lucene の `KoreanAnalyzer` が取り除く品詞 |
@@ -58,7 +59,7 @@ Analyzer analyzer =
 
 韓国語の活用した語の品詞は、`VV+EP` のように部分の品詞をつないだもので、どのフィルターもこれを `VV` とは見なしません。`linderaKoreanDecompound` を先に置いてください。
 
-中国語には、どの言語でも使える 2 つと Lucene のフィルターを使います。句読点は `linderaPunctuation` で、決まった語は Lucene の `stop` で取り除きます。言語ごとの analyzer の例は、[検索](search.md)にあります。
+中国語には、どの言語でも使える 2 つと Lucene のフィルターを使います。句読点は `linderaPunctuation` で、決まった語は Lucene の `stop` で取り除きます。言語ごとのフィルターの並びは、[Analyzer](analyzer.md#処理を選ぶ) にあります。
 
 ## 品詞のファイル
 

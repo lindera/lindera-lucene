@@ -23,9 +23,10 @@
 | `TestLinderaCharFilter.java` | Lindera の文字フィルターごとの、テキストと offset。前や後に Lucene の文字フィルターがあるときも確かめます |
 | `TestLinderaTokenFilter.java` | トークナイザーの後に置いた各トークンフィルターの結果が、トークナイザーの中で動かした結果と同じこと。取り除いた、つないだ、分けた、重ねたトークンの position。前に Lucene のフィルターがあるとき。係り受けの 2 つのフィルター。辞書がないときのエラー |
 | `TestLinderaCharFilterFactory.java`、`TestLinderaTokenFilterFactory.java` | factory の引数とそのエラー、SPI の名前と、日本語・韓国語・中国語の `CustomAnalyzer` からの利用 |
-| `TestLinderaNamedFactories.java` | 名前ごとの結果が、同じ引数を渡した `lindera` と同じこと。テストのない名前がないこと。品詞のファイル。エラー |
+| `TestLinderaNamedFactories.java` | 名前ごとの結果が、同じ引数を渡した `lindera` と同じこと。テストのない名前がないこと。品詞のファイル。`linderaKoreanNormalize` が各文字を何に変えるか。エラー |
 | `TestLinderaPunctuationFilter.java` | 取り除く文字と、末尾も含めた position |
-| `TestLinderaJapaneseAnalyzer.java` | 既定の設定、設定ごと、環境変数が設定ファイルを指すときの語。既定の設定の語が、同じ処理を並べた `CustomAnalyzer` と同じこと。`normalize` の語。`close` |
+| `LinderaAnalyzerTestCase.java` | どの言語の analyzer にも共通のテストです。語が、同じ処理を並べた `CustomAnalyzer` と同じこと。取り除いた語をまたぐフレーズ。`close`。ランダムなテキスト |
+| `TestLinderaJapaneseAnalyzer.java`、`TestLinderaKoreanAnalyzer.java`、`TestLinderaChineseAnalyzer.java` | 既定の設定と、設定ごとの語。`normalize` の語。日本語では、環境変数が設定ファイルを指すときも確かめます |
 
 Lucene のテストフレームワークを使います。実行のたびに、シード、ロケール、タイムゾーンがランダムに選ばれます。テストが失敗すると、`-Dtests.seed=<シード>` を含む Gradle のコマンドが出力されます。このオプションを `./mvnw verify` に付けると、同じシードで流し直せます。
 

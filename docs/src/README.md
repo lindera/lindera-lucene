@@ -20,6 +20,8 @@ Analyzer analyzer =
 | `LinderaTokenFilter` | `TokenFilter` | `lindera`, and a name for each filter, such as `linderaJapaneseBaseForm` | Runs a token filter of Lindera |
 | `LinderaPunctuationFilter` | `TokenFilter` | `linderaPunctuation` | Removes the terms that are only punctuation and symbols |
 | `LinderaJapaneseAnalyzer` | `Analyzer` | None | Analyzes Japanese text for searching, with an IPADIC dictionary |
+| `LinderaKoreanAnalyzer` | `Analyzer` | None | Analyzes Korean text for searching, with a ko-dic dictionary |
+| `LinderaChineseAnalyzer` | `Analyzer` | None | Analyzes Chinese text for searching, with a CC-CEDICT or a Jieba dictionary |
 | `LinderaTokenAttribute` | `Attribute` | None | Has the details of a term in the dictionary |
 
 ## What it runs with
@@ -39,7 +41,7 @@ Analyzer analyzer =
 | Analyze a text | [Quick Start](guide/quickstart.md) |
 | Split compound words, add words, or read the part of speech of a term | [Tokenizer](guide/tokenizer.md) |
 | Normalize the characters, or change and remove terms, with the filters of Lindera | [Filters](guide/filters.md) |
-| Analyze Japanese text with an analyzer that is ready to use | [Analyzer](guide/analyzer.md) |
+| Analyze Japanese, Korean or Chinese text with an analyzer that is ready to use | [Analyzer](guide/analyzer.md) |
 | Make an index of Japanese, Korean or Chinese text, and search it | [Search](guide/search.md) |
 | Know what an error or a warning means | [Troubleshooting](guide/troubleshooting.md) |
 | Change the library itself | [Build](development/build.md), the first page of the developer guide |

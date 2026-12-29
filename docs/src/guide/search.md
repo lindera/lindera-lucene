@@ -39,7 +39,7 @@ Each line of a text has its terms. 読む finds 読みました, as both have th
 
 ## Korean
 
-With ko-dic, a `CustomAnalyzer` has the [filters](filters.md) for Korean. The analyzer of `examples/SearchKorean.java`:
+The dictionary is ko-dic, and the analyzer [`LinderaKoreanAnalyzer`](analyzer.md#korean). `examples/SearchKorean.java` makes it like this:
 
 ```java
 {{#include ../../../examples/SearchKorean.java:analyzer}}
@@ -66,11 +66,11 @@ Search for 서울
   서울특별시에서 김치를 먹었다!
 ```
 
-`linderaKoreanDecompound` splits 서울특별시 into 서울, 특별 and 시, so that 서울 finds it. It also splits an inflected word such as 마셨 into its stem 마시 and an ending, and `linderaKoreanStopTags` removes the ending, so that 마시다 finds 마셨습니다.
+The analyzer splits 서울특별시 into 서울, 특별 and 시, so that 서울 finds it. It also splits an inflected word such as 마셨 into its stem 마시 and an ending, and removes the ending, so that 마시다 finds 마셨습니다.
 
 ## Chinese
 
-Lindera has two dictionaries for Chinese, CC-CEDICT and Jieba. This one is CC-CEDICT, for simplified and traditional characters. The analyzer of `examples/SearchChinese.java`:
+Lindera has two dictionaries for Chinese, CC-CEDICT and Jieba. This one is CC-CEDICT, for simplified and traditional characters, and the analyzer is [`LinderaChineseAnalyzer`](analyzer.md#chinese). `examples/SearchChinese.java` makes it like this:
 
 ```java
 {{#include ../../../examples/SearchChinese.java:analyzer}}
@@ -85,9 +85,9 @@ java --enable-native-access=ALL-UNNAMED \
 ```
 
 ```text
-我昨天在北京的图书馆看书。 [我, 昨天, 北京, 图书馆, 看书]
+我昨天在北京的图书馆看书。 [我, 昨天, 在, 北京, 的, 图书馆, 看书]
 他喜欢喝咖啡。 [他, 喜欢, 喝, 咖啡]
-北京的冬天很冷！ [北京, 冬天, 冷]
+北京的冬天很冷！ [北京, 的, 冬天, 很, 冷]
 Search for 图书馆
   我昨天在北京的图书馆看书。
 Search for 北京
@@ -97,7 +97,7 @@ Search for 喝咖啡
   他喜欢喝咖啡。
 ```
 
-The tokenizer finds the words in a text without spaces. `stop` is the filter of Lucene. Its file, `examples/stopwords_zh.txt`, has the words 的, 了, 在 and 很, one on each line, and `CustomAnalyzer.builder(Path)` takes the directory of the file. The path starts at the working directory, so run this program in the root of the repository.
+The analyzer finds the words in a text without spaces. To leave out words such as 的 and 在, [give it stop words](analyzer.md#change-an-analyzer).
 
 ## A warning about the vector module
 
