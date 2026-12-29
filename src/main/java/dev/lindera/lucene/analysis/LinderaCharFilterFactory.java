@@ -11,11 +11,7 @@
  */
 package dev.lindera.lucene.analysis;
 
-import dev.lindera.CharacterFilter;
-import dev.lindera.LinderaException;
-import java.io.Reader;
 import java.util.Map;
-import org.apache.lucene.analysis.CharFilterFactory;
 
 /**
  * Makes {@link LinderaCharFilter}s, under the SPI name {@value #NAME}.
@@ -28,6 +24,10 @@ import org.apache.lucene.analysis.CharFilterFactory;
  *   <li>{@code args}: the arguments of that filter, as a JSON object; required when the filter
  *       needs some
  * </ul>
+ *
+ * <p>{@code unicode_normalize} and {@code japanese_iteration_mark} also have a factory each, with
+ * plain arguments: {@link LinderaUnicodeNormalizeCharFilterFactory} and {@link
+ * LinderaJapaneseIterationMarkCharFilterFactory}.
  *
  * <p>For example, with {@link org.apache.lucene.analysis.custom.CustomAnalyzer}:
  *
@@ -46,7 +46,7 @@ import org.apache.lucene.analysis.CharFilterFactory;
  * <p>The factory makes one Lindera filter, which all the character filters it creates share. Its
  * native memory is freed when the factory and its character filters are no longer reachable.
  */
-public final class LinderaCharFilterFactory extends CharFilterFactory {
+public final class LinderaCharFilterFactory extends AbstractLinderaCharFilterFactory {
   /** The SPI name of the factory. */
   public static final String NAME = "lindera";
 
@@ -55,8 +55,6 @@ public final class LinderaCharFilterFactory extends CharFilterFactory {
 
   /** The argument with the arguments of the filter. */
   public static final String ARGS = "args";
-
-  private final CharacterFilter filter;
 
   /**
    * Makes a factory from its arguments, and the Lindera filter.
@@ -68,17 +66,8 @@ public final class LinderaCharFilterFactory extends CharFilterFactory {
     super(args);
     String kind = require(args, KIND);
     String filterArgs = get(args, ARGS);
-    if (!args.isEmpty()) {
-      throw new IllegalArgumentException("Unknown parameters: " + args);
-    }
-    try {
-      this.filter =
-          filterArgs == null
-              ? CharacterFilter.create(kind)
-              : CharacterFilter.create(kind, filterArgs);
-    } catch (LinderaException e) {
-      throw new IllegalArgumentException("Cannot make the character filter " + kind, e);
-    }
+    checkAllRead(args);
+    makeFilter(kind, filterArgs);
   }
 
   /**
@@ -88,16 +77,5 @@ public final class LinderaCharFilterFactory extends CharFilterFactory {
    */
   public LinderaCharFilterFactory() {
     throw defaultCtorException();
-  }
-
-  @Override
-  public LinderaCharFilter create(Reader input) {
-    return new LinderaCharFilter(input, filter);
-  }
-
-  /** Filters the text of a query term that is not tokenized, such as a wildcard, as well. */
-  @Override
-  public Reader normalize(Reader input) {
-    return create(input);
   }
 }

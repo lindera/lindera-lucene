@@ -66,7 +66,7 @@ Search for 서울
   서울특별시에서 김치를 먹었다!
 ```
 
-`korean_decompound` splits 서울특별시 into 서울, 특별 and 시, so that 서울 finds it. It also splits an inflected word such as 마셨 into its stem 마시 and an ending, and `korean_stop_tags` removes the ending, so that 마시다 finds 마셨습니다.
+`linderaKoreanDecompound` splits 서울특별시 into 서울, 특별 and 시, so that 서울 finds it. It also splits an inflected word such as 마셨 into its stem 마시 and an ending, and `linderaKoreanStopTags` removes the ending, so that 마시다 finds 마셨습니다.
 
 ## Chinese
 
@@ -97,7 +97,7 @@ Search for 喝咖啡
   他喜欢喝咖啡。
 ```
 
-The tokenizer finds the words in a text without spaces. `stop_words` compares whole terms, so NFKC, which comes first, decides how a punctuation mark is written in the list: it makes ， half-width, and leaves 。 as it is.
+The tokenizer finds the words in a text without spaces. `stop` is the filter of Lucene. Its file, `examples/stopwords_zh.txt`, has the words 的, 了, 在 and 很, one on each line, and `CustomAnalyzer.builder(Path)` takes the directory of the file. The path starts at the working directory, so run this program in the root of the repository.
 
 ## A warning about the vector module
 

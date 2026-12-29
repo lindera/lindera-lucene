@@ -11,8 +11,7 @@
  */
 
 // Indexes three Japanese texts with Lucene, and searches them. Prints the terms of each text, and
-// the
-// texts that each query finds.
+// the texts that each query finds.
 //
 //     java --enable-native-access=ALL-UNNAMED -cp <classpath> examples/SearchJapanese.java \
 //         <dictionary> [<query>...]

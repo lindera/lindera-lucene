@@ -11,16 +11,17 @@
  */
 
 // Indexes three Chinese texts with Lucene, and searches them. Prints the terms of each text, and
-// the
-// texts that each query finds.
+// the texts that each query finds.
 //
 //     java --enable-native-access=ALL-UNNAMED -cp <classpath> examples/SearchChinese.java \
 //         <dictionary> [<query>...]
 //
-// <dictionary> is the directory of a built CC-CEDICT dictionary of Lindera.
+// <dictionary> is the directory of a built CC-CEDICT dictionary of Lindera. Run it in the root of
+// the repository: it reads examples/stopwords_zh.txt.
 
 // ANCHOR: example
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.lucene.analysis.Analyzer;
@@ -46,19 +47,13 @@ public final class SearchChinese {
 
   // ANCHOR: analyzer
   private static Analyzer analyzer(String path) throws IOException {
-    String nfkc =
-        """
-        {"kind": "nfkc"}
-        """;
-    // CC-CEDICT has no parts of speech, so the words to remove are listed.
-    String stopWords =
-        """
-        {"words": ["的", "了", "在", "很", "。", ",", "!", "?"]}
-        """;
-    return CustomAnalyzer.builder()
-        .addCharFilter("lindera", "kind", "unicode_normalize", "args", nfkc)
+    // The directory of the files that the arguments name.
+    return CustomAnalyzer.builder(Path.of("examples"))
+        .addCharFilter("linderaUnicodeNormalize")
         .withTokenizer("lindera", "dictionary", path)
-        .addTokenFilter("lindera", "kind", "stop_words", "args", stopWords)
+        .addTokenFilter("linderaPunctuation")
+        // CC-CEDICT has no parts of speech, so a file lists the words to remove.
+        .addTokenFilter("stop", "words", "stopwords_zh.txt")
         .addTokenFilter("lowercase")
         .build();
   }

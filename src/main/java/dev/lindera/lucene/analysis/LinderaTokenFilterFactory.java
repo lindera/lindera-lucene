@@ -11,10 +11,7 @@
  */
 package dev.lindera.lucene.analysis;
 
-import dev.lindera.LinderaException;
 import java.util.Map;
-import org.apache.lucene.analysis.TokenFilterFactory;
-import org.apache.lucene.analysis.TokenStream;
 
 /**
  * Makes {@link LinderaTokenFilter}s, under the SPI name {@value #NAME}.
@@ -27,6 +24,9 @@ import org.apache.lucene.analysis.TokenStream;
  *   <li>{@code args}: the arguments of that filter, as a JSON object; required when the filter
  *       needs some
  * </ul>
+ *
+ * <p>The filters for Japanese and Korean also have a factory each, with plain arguments, such as
+ * {@link LinderaJapaneseStopTagsFilterFactory}.
  *
  * <p>For example, with {@link org.apache.lucene.analysis.custom.CustomAnalyzer}:
  *
@@ -50,7 +50,7 @@ import org.apache.lucene.analysis.TokenStream;
  * dictionary. To write such terms in lower case, use the {@code lowercase} filter of Lucene in
  * place of the one of Lindera.
  */
-public final class LinderaTokenFilterFactory extends TokenFilterFactory {
+public final class LinderaTokenFilterFactory extends AbstractLinderaTokenFilterFactory {
   /** The SPI name of the factory. */
   public static final String NAME = "lindera";
 
@@ -59,8 +59,6 @@ public final class LinderaTokenFilterFactory extends TokenFilterFactory {
 
   /** The argument with the arguments of the filter. */
   public static final String ARGS = "args";
-
-  private final dev.lindera.TokenFilter filter;
 
   /**
    * Makes a factory from its arguments, and the Lindera filter.
@@ -73,17 +71,8 @@ public final class LinderaTokenFilterFactory extends TokenFilterFactory {
     super(args);
     String kind = require(args, KIND);
     String filterArgs = get(args, ARGS);
-    if (!args.isEmpty()) {
-      throw new IllegalArgumentException("Unknown parameters: " + args);
-    }
-    try {
-      this.filter =
-          filterArgs == null
-              ? dev.lindera.TokenFilter.create(kind)
-              : dev.lindera.TokenFilter.create(kind, filterArgs);
-    } catch (LinderaException e) {
-      throw new IllegalArgumentException("Cannot make the token filter " + kind, e);
-    }
+    checkAllRead(args);
+    makeFilter(kind, filterArgs);
   }
 
   /**
@@ -93,10 +82,5 @@ public final class LinderaTokenFilterFactory extends TokenFilterFactory {
    */
   public LinderaTokenFilterFactory() {
     throw defaultCtorException();
-  }
-
-  @Override
-  public LinderaTokenFilter create(TokenStream input) {
-    return new LinderaTokenFilter(input, filter);
   }
 }

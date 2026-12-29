@@ -1,6 +1,6 @@
 # トラブルシューティング
 
-factory は作られるときに、辞書を読み込み、フィルターを作ります。そのため、引数の誤りは、最初の文書を処理するときではなく、`CustomAnalyzer.Builder` の `withTokenizer`、`addCharFilter`、`addTokenFilter` の `IllegalArgumentException` になります。その原因（cause）に Lindera のメッセージが入っています。
+factory は作られるときに、辞書を読み込み、フィルターを作ります。そのため、引数の誤りは、最初の文書を処理するときではなく、`CustomAnalyzer.Builder` の `withTokenizer`、`addCharFilter`、`addTokenFilter` の `IllegalArgumentException` になります。Lindera のエラーは、その原因（cause）に入っています。
 
 ## 辞書を読み込めない
 
@@ -43,18 +43,30 @@ dev.lindera.LinderaException: LinderaError(kind=Mode, source=Invalid mode: searc
 ## フィルターを作れない
 
 ```text
-java.lang.IllegalArgumentException: Cannot make the token filter japanese_stemmer
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stemmer: LinderaError(kind=Deserialize, source=unsupported token filter: japanese_stemmer)
 dev.lindera.LinderaException: LinderaError(kind=Deserialize, source=unsupported token filter: japanese_stemmer)
 ```
 
-`kind` に渡した名前のトークンフィルターが、Lindera にありません。文字フィルターは `addCharFilter` に、トークンフィルターは `addTokenFilter` に渡します。[フィルター](filters.md#factory-で作る)を見てください。
+`kind` に渡した名前のトークンフィルターが、Lindera にありません。文字フィルターは `addCharFilter` に、トークンフィルターは `addTokenFilter` に渡します。[Lindera のどのフィルターでも使う](filters.md#lindera-のどのフィルターでも使う)を見てください。
 
 ```text
-java.lang.IllegalArgumentException: Cannot make the token filter japanese_stop_tags
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stop_tags: args is not valid JSON: expected value at line 1 column 1
 dev.lindera.LinderaException: args is not valid JSON: expected value at line 1 column 1
 ```
 
-引数 `args` は、`{"tags": ["助詞"]}` のような JSON のオブジェクトです。
+引数 `args` は、`{"tags": ["助詞,格助詞,一般"]}` のような JSON のオブジェクトです。
+
+専用の名前があるフィルターでも、メッセージは同じ形で、Lindera でのフィルターの名前が出ます。
+
+```text
+java.lang.IllegalArgumentException: Cannot make the token filter korean_decompound: LinderaError(kind=Deserialize, source=unknown type "compound"; expected one of Compound, Inflect, Preanalysis (case-sensitive))
+```
+
+引数に渡せる値は、[名前の一覧](filters.md#名前の一覧)にあります。
+
+## フィルターが何も取り除かない
+
+`linderaJapaneseStopTags` など、品詞のファイルを使うフィルターは、品詞の全体を比べます。どの語の品詞とも違う行があっても、エラーにはなりません。多いのは、ハイフンでつないだ Lucene 用のファイルを渡した場合と、品詞の後の段を省いた場合です。[品詞のファイル](filters.md#品詞のファイル)を見てください。
 
 ## フィルターの引数についての警告
 

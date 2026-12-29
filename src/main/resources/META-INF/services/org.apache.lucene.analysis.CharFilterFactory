@@ -1,1 +1,3 @@
 dev.lindera.lucene.analysis.LinderaCharFilterFactory
+dev.lindera.lucene.analysis.LinderaJapaneseIterationMarkCharFilterFactory
+dev.lindera.lucene.analysis.LinderaUnicodeNormalizeCharFilterFactory

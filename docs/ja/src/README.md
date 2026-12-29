@@ -16,8 +16,9 @@ Analyzer analyzer =
 | コンポーネント | Lucene の型 | SPI の名前 | すること |
 | --- | --- | --- | --- |
 | `LinderaTokenizer` | `Tokenizer` | `lindera` | Lindera の辞書でテキストを分かち書きします |
-| `LinderaCharFilter` | `CharFilter` | `lindera` | Lindera の文字フィルターを動かします |
-| `LinderaTokenFilter` | `TokenFilter` | `lindera` | Lindera のトークンフィルターを動かします |
+| `LinderaCharFilter` | `CharFilter` | `lindera` と、`linderaUnicodeNormalize` などの[フィルターごとの名前](guide/filters.md#名前の一覧) | Lindera の文字フィルターを動かします |
+| `LinderaTokenFilter` | `TokenFilter` | `lindera` と、`linderaJapaneseBaseForm` などのフィルターごとの名前 | Lindera のトークンフィルターを動かします |
+| `LinderaPunctuationFilter` | `TokenFilter` | `linderaPunctuation` | 句読点や記号だけの語を取り除きます |
 | `LinderaJapaneseAnalyzer` | `Analyzer` | なし | IPADIC の辞書で、日本語のテキストを検索用に解析します |
 | `LinderaTokenAttribute` | `Attribute` | なし | 語の、辞書にある詳細を持ちます |
 

@@ -32,7 +32,6 @@ import org.apache.lucene.analysis.LowerCaseFilter;
 import org.apache.lucene.analysis.StopFilter;
 import org.apache.lucene.analysis.StopwordAnalyzerBase;
 import org.apache.lucene.analysis.TokenStream;
-import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 
 /**
  * An analyzer for searching Japanese text with an IPADIC dictionary, comparable to the {@code
@@ -51,9 +50,9 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
  * </ol>
  *
  * <p>Then these run on the terms: a filter that removes the words of some parts of speech, such as
- * the particles, and the terms that have only punctuation and symbols; a {@link LowerCaseFilter};
- * and, when there are stop words, a {@link StopFilter}. By default no stop words are removed. What
- * is removed leaves a gap in the positions.
+ * the particles; a {@link LinderaPunctuationFilter}; a {@link LowerCaseFilter}; and, when there are
+ * stop words, a {@link StopFilter}. By default no stop words are removed. What is removed leaves a
+ * gap in the positions.
  *
  * <p>The analyzer owns a native tokenizer, which {@link #close()} frees. The dictionaries it is
  * made with can be closed as soon as it is made.
@@ -67,42 +66,24 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
  *   analyzer = new LinderaJapaneseAnalyzer(dictionary);
  * }
  * }</pre>
+ *
+ * <p>A {@link org.apache.lucene.analysis.custom.CustomAnalyzer} with the same steps, to change one
+ * of them, gives the same terms:
+ *
+ * <pre>{@code
+ * Analyzer analyzer =
+ *     CustomAnalyzer.builder()
+ *         .addCharFilter("linderaUnicodeNormalize")
+ *         .withTokenizer("lindera", "dictionary", "/path/to/lindera-ipadic", "mode", "decompose")
+ *         .addTokenFilter("linderaJapaneseBaseForm")
+ *         .addTokenFilter("linderaJapaneseStopTags")
+ *         .addTokenFilter("linderaPunctuation")
+ *         .addTokenFilter("linderaJapaneseKatakanaStem")
+ *         .addTokenFilter("lowercase")
+ *         .build();
+ * }</pre>
  */
 public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
-  /** A katakana word is stemmed when it has more characters than this. */
-  private static final int KATAKANA_STEM_MIN = 3;
-
-  /** The parts of speech that the {@code JapaneseAnalyzer} of Lucene removes, as Lindera tags. */
-  private static final Set<String> DEFAULT_STOP_TAGS =
-      Set.of(
-          "接続詞",
-          "助詞",
-          "助詞,格助詞",
-          "助詞,格助詞,一般",
-          "助詞,格助詞,引用",
-          "助詞,格助詞,連語",
-          "助詞,接続助詞",
-          "助詞,係助詞",
-          "助詞,副助詞",
-          "助詞,間投助詞",
-          "助詞,並立助詞",
-          "助詞,終助詞",
-          "助詞,副助詞／並立助詞／終助詞",
-          "助詞,連体化",
-          "助詞,副詞化",
-          "助詞,特殊",
-          "助動詞",
-          "記号",
-          "記号,一般",
-          "記号,読点",
-          "記号,句点",
-          "記号,空白",
-          "記号,括弧開",
-          "記号,括弧閉",
-          "その他,間投",
-          "フィラー",
-          "非言語音");
-
   /** The number of the levels of a part of speech. */
   private static final int TAG_LEVELS = 4;
 
@@ -123,7 +104,12 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
    * @throws IllegalStateException the dictionary is closed
    */
   public LinderaJapaneseAnalyzer(Dictionary dictionary) {
-    this(dictionary, null, Mode.DECOMPOSE, DEFAULT_STOP_TAGS, CharArraySet.EMPTY_SET);
+    this(
+        dictionary,
+        null,
+        Mode.DECOMPOSE,
+        LinderaDefaults.JAPANESE_STOP_TAGS,
+        CharArraySet.EMPTY_SET);
   }
 
   /**
@@ -152,7 +138,8 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
       this.stopTags.add(withAllLevels(tag));
     }
     this.tagIndex = tagIndex(dictionary);
-    this.normalizer = CharacterFilter.create("unicode_normalize", Map.of("kind", "nfkc"));
+    this.normalizer =
+        CharacterFilter.create("unicode_normalize", Map.of("kind", LinderaDefaults.NORMALIZATION));
     // An empty configuration, as new TokenizerBuilder() reads the one that the environment names.
     try (TokenizerBuilder builder = TokenizerBuilder.fromConfig(Map.of())) {
       builder.setDictionary(dictionary).setMode(mode).appendCharacterFilter(normalizer);
@@ -162,7 +149,8 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
       this.tokenizer =
           builder
               .appendTokenFilter("japanese_base_form")
-              .appendTokenFilter("japanese_katakana_stem", Map.of("min", KATAKANA_STEM_MIN))
+              .appendTokenFilter(
+                  "japanese_katakana_stem", Map.of("min", LinderaDefaults.KATAKANA_STEM_MIN))
               .build();
     } catch (RuntimeException e) {
       normalizer.close();
@@ -178,13 +166,14 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
    * @return the tags, in a set that cannot be changed
    */
   public static Set<String> getDefaultStopTags() {
-    return DEFAULT_STOP_TAGS;
+    return LinderaDefaults.JAPANESE_STOP_TAGS;
   }
 
   @Override
   protected TokenStreamComponents createComponents(String fieldName) {
     LinderaTokenizer source = new LinderaTokenizer(tokenizer);
-    TokenStream result = new LowerCaseFilter(new StopTagFilter(source));
+    TokenStream result =
+        new LowerCaseFilter(new LinderaPunctuationFilter(new StopTagFilter(source)));
     if (!stopwords.isEmpty()) {
       result = new StopFilter(result, stopwords);
     }
@@ -221,15 +210,11 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
   }
 
   /**
-   * Removes the words of the stop tags, and the terms that are only punctuation and symbols. NFKC
-   * makes marks such as {@code （} half-width, which IPADIC does not have, so they are unknown words
-   * and not symbols by their part of speech.
-   *
-   * <p>It does the work of {@code japanese_stop_tags}, which could run in the pipeline of Lindera,
-   * but could then not tell {@link #end()} how many tokens it removed at the end of the text.
+   * Removes the words of the stop tags. It does the work of {@code japanese_stop_tags}, which could
+   * run in the pipeline of Lindera, but could then not tell {@link #end()} how many tokens it
+   * removed at the end of the text.
    */
   private final class StopTagFilter extends FilteringTokenFilter {
-    private final CharTermAttribute termAtt = addAttribute(CharTermAttribute.class);
     private final LinderaTokenAttribute linderaAtt = addAttribute(LinderaTokenAttribute.class);
 
     StopTagFilter(TokenStream input) {
@@ -241,41 +226,8 @@ public final class LinderaJapaneseAnalyzer extends StopwordAnalyzerBase {
       List<String> details = linderaAtt.getDetails();
       int from = Math.min(tagIndex, details.size());
       int to = Math.min(from + TAG_LEVELS, details.size());
-      return !stopTags.contains(String.join(",", details.subList(from, to))) && !isPunctuation();
+      return !stopTags.contains(String.join(",", details.subList(from, to)));
     }
-
-    private boolean isPunctuation() {
-      for (int i = 0; i < termAtt.length(); i++) {
-        if (!LinderaJapaneseAnalyzer.isPunctuation(termAtt.charAt(i))) {
-          return false;
-        }
-      }
-      return true;
-    }
-  }
-
-  /** Whether the tokenizer of the {@code JapaneseAnalyzer} of Lucene discards the character. */
-  private static boolean isPunctuation(char c) {
-    return switch (Character.getType(c)) {
-      case Character.SPACE_SEPARATOR,
-          Character.LINE_SEPARATOR,
-          Character.PARAGRAPH_SEPARATOR,
-          Character.CONTROL,
-          Character.FORMAT,
-          Character.DASH_PUNCTUATION,
-          Character.START_PUNCTUATION,
-          Character.END_PUNCTUATION,
-          Character.CONNECTOR_PUNCTUATION,
-          Character.OTHER_PUNCTUATION,
-          Character.MATH_SYMBOL,
-          Character.CURRENCY_SYMBOL,
-          Character.MODIFIER_SYMBOL,
-          Character.OTHER_SYMBOL,
-          Character.INITIAL_QUOTE_PUNCTUATION,
-          Character.FINAL_QUOTE_PUNCTUATION ->
-          true;
-      default -> false;
-    };
   }
 
   /** Closes the analyzer, and frees its native tokenizer. */

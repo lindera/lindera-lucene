@@ -11,6 +11,7 @@
  */
 package dev.lindera.lucene.analysis;
 
+import com.carrotsearch.randomizedtesting.generators.RandomPicks;
 import dev.lindera.Dictionary;
 import dev.lindera.Mode;
 import dev.lindera.TokenizerBuilder;
@@ -19,12 +20,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.apache.lucene.analysis.CharArraySet;
 import org.apache.lucene.analysis.TokenStream;
+import org.apache.lucene.analysis.custom.CustomAnalyzer;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 import org.apache.lucene.tests.analysis.BaseTokenStreamTestCase;
+import org.apache.lucene.tests.util.TestUtil;
 import org.apache.lucene.util.BytesRef;
 
 public class TestLinderaJapaneseAnalyzer extends BaseTokenStreamTestCase {
@@ -76,6 +80,48 @@ public class TestLinderaJapaneseAnalyzer extends BaseTokenStreamTestCase {
           new int[] {2, 6, 12, 15, 17},
           new int[] {1, 2, 2, 2, 2});
       assertAnalyzesTo(analyzer, "（）！(!) ♪", new String[0]);
+    }
+  }
+
+  /**
+   * The names of the steps make an analyzer that gives the same terms, at the same positions, also
+   * at the end. Only the offsets can differ, for a character that becomes several words.
+   */
+  public void testSameAsCustomAnalyzer() throws IOException {
+    try (LinderaJapaneseAnalyzer analyzer = analyzer();
+        CustomAnalyzer custom =
+            CustomAnalyzer.builder()
+                .addCharFilter("linderaUnicodeNormalize")
+                .withTokenizer(
+                    "lindera", "dictionary", LinderaTestDictionary.path(), "mode", "decompose")
+                .addTokenFilter("linderaJapaneseBaseForm")
+                .addTokenFilter("linderaJapaneseStopTags")
+                .addTokenFilter("linderaPunctuation")
+                .addTokenFilter("linderaJapaneseKatakanaStem")
+                .addTokenFilter("lowercase")
+                .build()) {
+      List<String> texts =
+          new ArrayList<>(
+              List.of(
+                  "「東京」（関西国際空港）で、コーヒーを飲んだ！？　Ｌｕｃｅｎｅ＋ﾎﾃﾙ…―～＝・終わり。（）",
+                  "㍿のＳｅａｒｃｈｻｰﾊﾞｰが動いている",
+                  "（）！(!) ♪",
+                  ""));
+      String[] parts = {"東京", "飲んだ", "（", "）", "！", "。", "は", "ｻｰﾊﾞｰ", "Ａ", "㌔", "😀", " ", "を"};
+      for (int i = 0; i < 200 * RANDOM_MULTIPLIER; i++) {
+        StringBuilder text = new StringBuilder(TestUtil.randomAnalysisString(random(), 20, false));
+        for (int j = random().nextInt(10); j > 0; j--) {
+          text.append(RandomPicks.randomFrom(random(), parts));
+        }
+        texts.add(text.toString());
+      }
+      for (String text : texts) {
+        assertEquals(
+            text,
+            LinderaTestTokens.termsAndPositions(analyzer, text),
+            LinderaTestTokens.termsAndPositions(custom, text));
+        assertEquals(analyzer.normalize("field", text), custom.normalize("field", text));
+      }
     }
   }
 

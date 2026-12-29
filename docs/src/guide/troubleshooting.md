@@ -1,6 +1,6 @@
 # Troubleshooting
 
-The factories load the dictionaries and make the filters when they are made, so a wrong argument is an `IllegalArgumentException` from `withTokenizer`, `addCharFilter` or `addTokenFilter` of `CustomAnalyzer.Builder`, and not an error of the first document. Its cause has the message of Lindera.
+The factories load the dictionaries and make the filters when they are made, so a wrong argument is an `IllegalArgumentException` from `withTokenizer`, `addCharFilter` or `addTokenFilter` of `CustomAnalyzer.Builder`, and not an error of the first document. Its cause is the error of Lindera, if it is from there.
 
 ## Cannot load the dictionary
 
@@ -43,18 +43,30 @@ The arguments are not those of the `JapaneseTokenizerFactory` of Lucene. See [Wi
 ## Cannot make the filter
 
 ```text
-java.lang.IllegalArgumentException: Cannot make the token filter japanese_stemmer
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stemmer: LinderaError(kind=Deserialize, source=unsupported token filter: japanese_stemmer)
 dev.lindera.LinderaException: LinderaError(kind=Deserialize, source=unsupported token filter: japanese_stemmer)
 ```
 
-Lindera has no token filter of the name `kind`. A character filter goes into `addCharFilter`, and a token filter into `addTokenFilter`. See [Filters](filters.md#with-a-factory).
+Lindera has no token filter of the name `kind`. A character filter goes into `addCharFilter`, and a token filter into `addTokenFilter`. See [Any filter of Lindera](filters.md#any-filter-of-lindera).
 
 ```text
-java.lang.IllegalArgumentException: Cannot make the token filter japanese_stop_tags
+java.lang.IllegalArgumentException: Cannot make the token filter japanese_stop_tags: args is not valid JSON: expected value at line 1 column 1
 dev.lindera.LinderaException: args is not valid JSON: expected value at line 1 column 1
 ```
 
-The argument `args` is a JSON object, such as `{"tags": ["助詞"]}`.
+The argument `args` is a JSON object, such as `{"tags": ["助詞,格助詞,一般"]}`.
+
+A filter with a name of its own has the same message, with the name of the filter in Lindera:
+
+```text
+java.lang.IllegalArgumentException: Cannot make the token filter korean_decompound: LinderaError(kind=Deserialize, source=unknown type "compound"; expected one of Compound, Inflect, Preanalysis (case-sensitive))
+```
+
+[The names](filters.md#the-names) has the values of each argument.
+
+## A filter removes nothing
+
+`linderaJapaneseStopTags` and the other filters with a file of parts of speech compare the whole part of speech, and a line that is that of no word is no error. The most common cause is a file for Lucene, with hyphens, or a part of speech without its last levels. See [Files of parts of speech](filters.md#files-of-parts-of-speech).
 
 ## A warning about an argument of a filter
 

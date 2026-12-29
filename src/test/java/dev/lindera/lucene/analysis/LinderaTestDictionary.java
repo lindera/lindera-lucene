@@ -51,6 +51,17 @@ final class LinderaTestDictionary {
     return path("lindera-cc-cedict");
   }
 
+  /**
+   * The model of the dependencies for IPADIC, which {@code japanese_dependency} needs.
+   *
+   * @return the file
+   * @throws IllegalStateException the property is not set, or the directory of the model is not
+   *     there
+   */
+  static String dependencyModel() {
+    return Path.of(path("lindera-dependency-ipadic"), "dependency.model").toString();
+  }
+
   private static String path(String name) {
     String directory = System.getProperty(PROPERTY);
     if (directory == null || !Files.isDirectory(Path.of(directory, name))) {
